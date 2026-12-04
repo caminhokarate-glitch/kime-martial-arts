@@ -21,10 +21,13 @@ async function guarded(job){try{return await job();}catch(e){message(e.message||
 /* Capture local e efêmera para ajudar a conferência da chamada.
    Não cria template facial, não faz reconhecimento nem persiste/upload de imagem. */
 let photoStream=null,photoGeneration=0;
-let photoTagging=false,photoTags=[];
+let photoTagging=false,photoTags=[],detectedFaces=[],detectingFaces=false;
 function resetPhotoTags(){
  closeQuickStudentForm();
- photoTagging=false;photoTags=[];
+ photoTagging=false;photoTags=[];detectedFaces=[];
+ $('photo-detection').hidden=true;
+ $('photo-detected-faces').replaceChildren();
+ $('photo-detection-status').textContent='A detecção local identifica apenas rostos, não nomes.';
  $('photo-association').hidden=true;
  $('photo-tag-stage').hidden=true;
  $('photo-markers').replaceChildren();
@@ -161,39 +164,85 @@ $('photo-add-marker').addEventListener('click',()=>{
  $('photo-tag-stage').classList.add('photo-tap-ready');
  $('photo-tap-hint').textContent='Agora toque no centro do rosto de '+select.selectedOptions[0].text+'.';
 });
-// A confirmação manual do rosto já grava a presença no D1, sem segundo clique em Salvar.
+// Confirmação manual de identidade; a detecção apenas localiza rostos.
 let photoPresenceSaving=false;
-$('photo-preview').addEventListener('click',async event=>{
- if(!photoTagging||photoPresenceSaving||savingAttendance||!currentSession)return;
+async function confirmFaceForSelectedStudent(x,y){
+ if(photoPresenceSaving||savingAttendance||!currentSession)return;
  const studentId=$('photo-student-select').value;
  const sessionId=currentSession.id;
- const s=students.find(x=>x.id===studentId&&x.classId===currentSession.classId);
- if(!s)return photoStatus('Aluno não encontrado nesta turma.',true);
- if(photoTags.some(t=>t.studentId===studentId))return photoStatus('Aluno já marcado na fotografia.',true);
- const rect=event.currentTarget.getBoundingClientRect();
- const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
- const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+ const student=students.find(s=>s.id===studentId&&s.classId===currentSession.classId);
+ if(!student)return photoStatus('Selecione primeiro o nome correspondente ao rosto.',true);
+ if(photoTags.some(t=>t.studentId===studentId))return photoStatus('Aluno já marcado nesta foto.',true);
  photoPresenceSaving=true;
- photoStatus('Salvando presença de '+s.name+' no D1...');
+ photoStatus('Salvando presença de '+student.name+' no D1...');
  try{
   await api('/sessions/'+encodeURIComponent(sessionId)+'/attendance','PUT',{studentId,status:'present',reason:''});
   if(currentSession?.id!==sessionId)return;
   const fresh=await api('/sessions?'+new URLSearchParams({classId:currentSession.classId,date:currentSession.date}));
   if(currentSession?.id!==sessionId)return;
   attendanceRecords=Object.fromEntries(fresh.records.map(r=>[r.studentId,r]));
-  if(attendanceRecords[studentId]?.status!=='present')throw new Error('A presença não foi confirmada na consulta ao banco.');
+  if(attendanceRecords[studentId]?.status!=='present')throw new Error('Presença não confirmada após consulta ao banco.');
   photoTags.push({studentId,x,y});
   photoTagging=false;$('photo-tag-stage').classList.remove('photo-tap-ready');
   $('photo-student-select').value='';
-  $('photo-tap-hint').textContent='Presença confirmada no D1. Selecione outro aluno e marque o rosto correspondente.';
+  $('photo-tap-hint').textContent='Presença confirmada no D1. Selecione outro aluno e toque no rosto correspondente.';
   renderPhotoTags();
   renderAttendance();
-  photoStatus('✓ '+s.name+' — Presente, confirmado e salvo automaticamente no D1.');
-  message('Presença de '+s.name+' salva automaticamente.');
+  photoStatus('✓ '+student.name+' — Presente, confirmado e salvo no D1.');
+  message('Presença de '+student.name+' salva automaticamente.');
   try{await updateDashboard();}catch{}
  }catch(error){
-  photoStatus('Não foi possível confirmar a presença: '+(error.message||'erro de rede')+'. Confira a chamada antes de tentar novamente.',true);
+  photoStatus('Não foi possível confirmar a presença: '+(error.message||'erro de rede')+'. Reabra a chamada para conferir antes de repetir.',true);
  }finally{photoPresenceSaving=false;}
+}
+$('photo-preview').addEventListener('click',event=>{
+ if(!photoTagging)return;
+ const rect=event.currentTarget.getBoundingClientRect();
+ const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+ const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+ return confirmFaceForSelectedStudent(x,y);
+});
+function renderDetectedFaces(){
+ const overlay=$('photo-detected-faces');
+ overlay.replaceChildren();
+ for(const [index,face] of detectedFaces.entries()){
+  const control=document.createElement('button');
+  control.type='button';
+  control.className='photo-face-box';
+  control.style.left=(face.x*100)+'%';
+  control.style.top=(face.y*100)+'%';
+  control.style.width=(Math.min(face.w,1-face.x)*100)+'%';
+  control.style.height=(Math.min(face.h,1-face.y)*100)+'%';
+  control.setAttribute('aria-label','Rosto localizado '+(index+1)+'. Selecione um aluno e toque para associar.');
+  control.textContent=String(index+1);
+  control.addEventListener('click',async()=>{
+   const x=face.x+face.w/2,y=face.y+face.h/2;
+   await confirmFaceForSelectedStudent(x,y);
+  });
+  overlay.append(control);
+ }
+}
+$('photo-detect-faces').addEventListener('click',async()=>{
+ const image=$('photo-preview'),button=$('photo-detect-faces');
+ if(detectingFaces||image.hidden)return;
+ // Somente fotos de teste autorizadas; detectar rosto não concede autorização biométrica.
+ detectingFaces=true;button.disabled=true;
+ $('photo-detection-status').textContent='Carregando detector e localizando rostos no próprio celular...';
+ const generation=photoGeneration;
+ try{
+  const detector=await import('./face-detection.js');
+  const found=await detector.detectFacesInImage(image);
+  if(generation!==photoGeneration)return;
+  detectedFaces=found;renderDetectedFaces();
+  $('photo-detection-status').textContent=found.length
+   ?found.length+' rosto(s) localizado(s). Escolha um aluno e toque no retângulo do rosto para registrar presença.'
+   :'Nenhum rosto localizado nesta foto. Confira enquadramento/luz ou use “Marcar rosto na foto”.';
+ }catch(error){
+  if(generation!==photoGeneration)return;
+  detectedFaces=[];renderDetectedFaces();
+  $('photo-detection-status').textContent='Detector indisponível neste navegador ou conexão. Use a marcação manual. A imagem não foi enviada à API.';
+  console.warn('Face detector unavailable',error.message);
+ }finally{detectingFaces=false;button.disabled=false;}
 });
 function photoStatus(text,isError=false){
  const status=$('photo-status');
@@ -240,6 +289,7 @@ async function showPhoto(blob){
   img.hidden=false;
   $('photo-tag-stage').hidden=false;
   $('photo-association').hidden=false;
+  $('photo-detection').hidden=false;
   refreshPhotoStudents();
   $('photo-discard').disabled=false;
   stopCamera();
