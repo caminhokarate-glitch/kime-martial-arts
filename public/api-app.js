@@ -45,6 +45,7 @@ function closeQuickStudentForm(){
  $('photo-new-student-form').hidden=true;
  $('photo-new-student-form').style.display='';
  $('photo-new-student-toggle').hidden=false;
+ $('photo-new-student-toggle').setAttribute('aria-expanded','false');
  $('photo-new-student-name').value='';
  $('photo-new-student-feedback').textContent='';
 }
@@ -55,6 +56,7 @@ function openQuickStudentForm(){
  form.hidden=false;
  form.style.display='block';
  toggle.hidden=true;
+ toggle.setAttribute('aria-expanded','true');
  const schoolClass=classes.find(c=>c.id===currentSession?.classId);
  $('photo-new-student-class').textContent=currentSession
   ?'Turma: '+(schoolClass?.name||'Turma selecionada')+' — vínculo automático.'
