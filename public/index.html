@@ -7,16 +7,16 @@
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="brand"><span class="mark">K</span><div><strong>KIME MARTIAL ARTS</strong><small>KIME KARATE SOCIAL · Versão demonstrativa</small></div></div><span class="status">Dados locais · Sem login</span></header>
+<header><div class="brand"><span class="mark">K</span><div><strong>KIME MARTIAL ARTS</strong><small>KIME KARATE SOCIAL · Integração D1 experimental</small></div></div><span class="status"><span id="kime-user">Autenticando...</span></span></header>
 <div class="layout"><nav aria-label="Navegação">
 <button data-page="dashboard" class="active">Painel</button><button data-page="students">Alunos</button><button data-page="classes">Turmas</button><button data-page="attendance">Chamada</button><button data-page="reports">Relatórios</button>
 </nav><main>
-<div class="warning"><strong>Protótipo:</strong> não cadastre alunos reais, fotos, dados de saúde ou informações sensíveis. O conteúdo fica salvo somente neste navegador e pode ser apagado.</div>
+<div class="warning"><strong>Versão experimental:</strong> use apenas dados fictícios. Os cadastros e chamadas desta versão são enviados para o Cloudflare D1. Não insira informações pessoais reais nem biometria antes da revisão de segurança e LGPD.</div><p id="kime-message" role="status" aria-live="polite"></p>
 <section id="dashboard" class="page active"><h1>Painel administrativo</h1><p class="subtitle">Visão geral do sistema</p><div class="stats" id="stats"></div><h2>Alertas de frequência</h2><div class="panel" id="alerts"></div></section>
 <section id="students" class="page"><h1>Alunos</h1><p class="subtitle">Use apenas dados fictícios na demonstração.</p><form id="student-form" class="panel form"><label>Nome do aluno <input name="name" required maxlength="100" placeholder="Ex.: Aluno Exemplo"></label><label>Turma <select name="classId" id="student-class" required></select></label><button type="submit" class="primary">Cadastrar aluno</button></form><div class="panel"><h2>Alunos cadastrados</h2><div id="student-list"></div></div></section>
 <section id="classes" class="page"><h1>Turmas</h1><form id="class-form" class="panel form"><label>Nome da turma <input name="name" required maxlength="80" placeholder="Ex.: Karatê Infantil"></label><label>Modalidade <select name="modality"><option>Karatê</option><option>Kickboxing</option><option>Boxe</option><option>Outras</option></select></label><label>Horário <input name="schedule" maxlength="100" placeholder="Ex.: Segundas e quartas, 18h"></label><button type="submit" class="primary">Criar turma</button></form><div class="panel"><h2>Turmas cadastradas</h2><div id="class-list"></div></div></section>
 <section id="attendance" class="page"><h1>Chamada manual</h1><p class="subtitle">A fotografia coletiva e o reconhecimento facial não estão habilitados nesta versão.</p><div class="panel form"><label>Turma <select id="attendance-class"></select></label><label>Data da aula <input type="date" id="attendance-date"></label><button id="load-attendance" class="primary">Abrir chamada</button></div><div class="panel" id="attendance-panel"><p>Selecione uma turma e uma data para abrir a chamada.</p></div></section>
 <section id="reports" class="page"><h1>Relatórios</h1><div class="panel form"><label>Mês de referência <input id="report-month" type="month"></label><label>Turma <select id="report-class"><option value="">Todas</option></select></label><button id="generate-report" class="primary">Gerar relatório</button></div><div class="panel"><pre id="report-output">Selecione um mês e clique em Gerar relatório.</pre><div class="actions"><button id="copy-report">Copiar texto</button><button id="share-report">Compartilhar</button><button id="print-report">Imprimir / salvar PDF</button></div></div></section>
 </main></div>
-<script src="app.js" defer></script>
+<script src="api-app.js" defer></script>
 </body></html>
