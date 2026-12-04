@@ -1,0 +1,8 @@
+# Exemplo para etapa futura (não ativo).
+name = "kime-martial-arts-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "kime-martial-arts"
+# database_id = "SUBSTITUIR_APOS_CRIAR_D1"
