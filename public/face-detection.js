@@ -1,8 +1,11 @@
 // Detecção local de rostos (não reconhecimento de identidade).
 // Carregamento explícito sob demanda: mostra qual etapa falhou sem enviar a imagem.
-const VERSION='0.10.22';
-const MODULE_URL='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VERSION+'/vision_bundle.mjs';
-const WASM_URL='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VERSION+'/wasm';
+// Versão estável com dois fornecedores. Uma falha no CDN não bloqueia o teste.
+const VERSION='0.10.21';
+const PROVIDERS=[
+ 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VERSION,
+ 'https://unpkg.com/@mediapipe/tasks-vision@'+VERSION
+];
 const MODEL_URL='https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 let detectorPromise=null;
 function stepError(stage,error){
@@ -13,12 +16,26 @@ async function getDetector(onProgress=()=>{}){
  if(!detectorPromise){
   detectorPromise=(async()=>{
    if(typeof WebAssembly==='undefined')throw new Error('O navegador não oferece WebAssembly.');
-   onProgress('Etapa 1/3: carregando biblioteca do detector...');
-   let vision;
-   try{
-    vision=await import(MODULE_URL);
-    if(!vision.FilesetResolver||!vision.FaceDetector)throw new Error('Biblioteca não disponibilizou FaceDetector.');
-   }catch(error){throw stepError('Biblioteca (CDN)',error);}
+   onProgress('Etapa 1/3: testando bibliotecas disponíveis...');
+   let vision,baseUrl;
+   const attempts=[];
+   for(const provider of PROVIDERS){
+    try{
+     const moduleUrl=provider+'/vision_bundle.mjs';
+     // Verificação explícita para distinguir HTTP, bloqueio de rede e falha de módulo.
+     const probe=await fetch(moduleUrl,{mode:'cors',cache:'force-cache'});
+     if(!probe.ok)throw new Error('HTTP '+probe.status);
+     const mime=probe.headers.get('content-type')||'';
+     if(!/javascript|ecmascript|text\/plain/.test(mime))throw new Error('MIME inesperado: '+mime);
+     vision=await import(moduleUrl);
+     if(!vision.FilesetResolver||!vision.FaceDetector)throw new Error('Biblioteca sem FaceDetector');
+     baseUrl=provider;
+     break;
+    }catch(error){
+     attempts.push(provider.includes('jsdelivr')?'jsDelivr: '+(error?.message||error):'unpkg: '+(error?.message||error));
+    }
+   }
+   if(!vision)throw stepError('Biblioteca/CDN',new Error(attempts.join(' | ')));
    onProgress('Etapa 2/3: baixando modelo de detecção...');
    let model;
    try{
@@ -29,7 +46,7 @@ async function getDetector(onProgress=()=>{}){
    }catch(error){throw stepError('Modelo (Google)',error);}
    onProgress('Etapa 3/3: iniciando mecanismo de detecção no celular...');
    try{
-    const files=await vision.FilesetResolver.forVisionTasks(WASM_URL);
+    const files=await vision.FilesetResolver.forVisionTasks(baseUrl+'/wasm');
     return await vision.FaceDetector.createFromOptions(files,{
      baseOptions:{modelAssetBuffer:model,delegate:'CPU'},
      runningMode:'IMAGE',
