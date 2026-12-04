@@ -1,1 +1,31 @@
 :root{color-scheme:dark;--bg:#0b111c;--panel:#151f2e;--line:#283448;--text:#eaf1fa;--muted:#a9b8cd;--blue:#38bdf8;--gold:#e0b36a}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px 24px;border-bottom:1px solid var(--line);background:#101827}.brand{display:flex;align-items:center;gap:12px}.mark{border:2px solid var(--gold);border-radius:12px;padding:4px 14px;font-size:27px;font-weight:900;color:var(--gold)}.brand small{display:block;color:var(--muted)}.status{color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 83px)}nav{border-right:1px solid var(--line);padding:24px 12px;display:flex;gap:8px;flex-direction:column}button{cursor:pointer;color:var(--text);background:#27344a;border:1px solid #40506b;border-radius:9px;padding:10px 14px;font:inherit}button:hover{border-color:var(--blue)}nav button{text-align:left;background:transparent;border-color:transparent}nav button.active{background:#19364a;border-color:#275e79;color:#94ddff}.primary{background:#0875a4;border-color:#1690c1;font-weight:700}.page{display:none}.page.active{display:block}main{max-width:1200px;width:100%;padding:28px;margin:0 auto}h1{font-size:30px;margin:10px 0 0}h2{font-size:19px;margin:0 0 16px}.subtitle{color:var(--muted);margin:2px 0 25px}.panel{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:14px;margin:15px 0 22px;overflow-x:auto}.warning{border:1px solid #735d2d;background:#292316;border-radius:10px;padding:12px 15px;color:#ffdf98;margin-bottom:25px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.stat{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px}.stat b{display:block;font-size:34px}.stat span{color:var(--muted)}.form{display:flex;flex-wrap:wrap;gap:16px;align-items:end}.form label{display:flex;flex:1 1 180px;flex-direction:column;gap:6px;color:var(--muted)}input,select{background:#0d1624;border:1px solid #3b4b62;border-radius:8px;color:var(--text);padding:12px;font:inherit;width:100%}.list{display:flex;flex-direction:column;gap:10px}.item{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.item small{color:var(--muted)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}pre{white-space:pre-wrap;font:14px/1.65 ui-monospace,Consolas,monospace}.attendance-row{display:grid;grid-template-columns:1fr 200px 1.4fr;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.attendance-row label{font-size:13px;color:var(--muted)}.attendance-row input,.attendance-row select{margin-top:3px}.badge{font-size:12px;background:#29445a;border-radius:99px;padding:3px 8px}#report-output{min-height:100px}@media(max-width:800px){.layout{display:block}nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:9px}nav button{white-space:nowrap}main{padding:15px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-row{grid-template-columns:1fr}.status{display:none}}@media print{header,nav,.warning,.form,.actions,h1,.subtitle{display:none!important}.layout{display:block}main{padding:0}main section{display:none!important}#reports{display:block!important}.panel{border:0;color:#111;background:white}body{background:white;color:#111}#report-output{color:#111}}
+
+/* Frequência: situação confirmada no servidor versus mudanças locais */
+.attendance-heading{display:flex;gap:16px;align-items:start;justify-content:space-between;flex-wrap:wrap}
+.attendance-online{color:#a7ebc4;background:#113629;border:1px solid #287452;border-radius:999px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.attendance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 21px}
+.attendance-count{padding:12px 10px;border:1px solid var(--line);border-radius:11px;background:#111b2a;display:flex;flex-direction:column;gap:3px}
+.attendance-count strong{font-size:25px}
+.attendance-count span{font-size:12px;color:var(--muted)}
+.attendance-count.status-present strong{color:#74e5aa}
+.attendance-count.status-absent strong{color:#ffaaa6}
+.attendance-count.status-justified strong{color:#a9c4ff}
+.attendance-count.status-pending strong{color:#e5c783}
+.attendance-row{grid-template-columns:minmax(165px,1fr) minmax(170px,220px) minmax(200px,1.3fr);border-radius:9px;padding:13px 10px;transition:background-color .2s}
+.attendance-identity{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.attendance-pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.4;border:1px solid #3b4b62;background:#27344a}
+.attendance-pill.status-present{color:#a6f5c6;background:#133c2b;border-color:#267750}
+.attendance-pill.status-absent{color:#ffd0c8;background:#49242b;border-color:#a04c55}
+.attendance-pill.status-justified{color:#c2d7ff;background:#233657;border-color:#5475b6}
+.attendance-pill.status-pending,.attendance-pill-unregistered{color:#f7dba3;background:#42341d;border-color:#8c6a39}
+.attendance-pending{font-size:12px;color:#f9d38d}
+.attendance-pending[hidden]{display:none}
+.attendance-dirty{background:#302b20;border-left:3px solid #d6a65d}
+.attendance-actionbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:15px;border-top:1px solid var(--line)}
+#attendance-dirty-count{color:#f3d08b;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.attendance-feedback{margin:14px 0 0;padding:11px 13px;background:#223347;border:1px solid #46627b;border-radius:9px;color:#d5e7ff}
+.attendance-feedback[data-kind="success"]{background:#16392d;border-color:#327b59;color:#b2f2d2}
+.attendance-feedback[data-kind="error"]{background:#49292b;border-color:#a45356;color:#ffd6d0}
+.attendance-feedback[data-kind="pending"]{background:#42341d;border-color:#936f39;color:#ffe1ad}
+@media(max-width:800px){.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-row{grid-template-columns:1fr}.attendance-online{margin-bottom:6px}}
