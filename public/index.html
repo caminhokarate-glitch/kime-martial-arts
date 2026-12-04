@@ -32,15 +32,15 @@
     <p id="photo-detection-status" role="status" aria-live="polite">A detecção local identifica apenas regiões com rostos, não nomes de pessoas.</p>
   </div>
   <div id="photo-recognition-panel" class="photo-recognition-panel" hidden>
-    <h3>Identificação automática — protótipo neste aparelho</h3>
+    <h3>Reconhecer alunos nas próximas fotos (teste)</h3>
     <p class="subtitle">Somente para testes com adultos autorizados. Não utilize com alunos menores de idade. Os modelos comparam rostos neste navegador e as referências ficam criptografadas neste aparelho, sem sincronização.</p>
     <label class="photo-recognition-consent"><input id="photo-recognition-consent" type="checkbox"> Confirmo que farei o teste apenas com pessoa adulta que autorizou o uso experimental da própria imagem.</label>
     <label for="photo-recognition-pass">Frase de acesso local (mínimo 10 caracteres)</label>
     <input id="photo-recognition-pass" type="password" autocomplete="off" placeholder="Não reutilize sua senha pessoal">
-    <div class="actions"><button id="photo-recognition-unlock" type="button">Habilitar identificação local</button>
+    <div class="actions"><button id="photo-recognition-unlock" type="button" class="primary">Ativar uma vez neste aparelho</button><button id="photo-recognition-retry" type="button">Testar reconhecimento nesta foto</button>
       <button id="photo-recognition-erase" type="button">Apagar referências deste aparelho</button></div>
     <p id="photo-recognition-status" role="status" aria-live="polite">Desativado. O funcionamento normal permanece manual.</p>
-    <p class="subtitle">Quando habilitado, a primeira associação manual cria uma referência criptografada; nas próximas fotos, o sistema pode reconhecer e registrar presenças com alta confiança. Rostos incertos ficam pendentes. Perder a frase impede recuperar as referências.</p>
+    <p class="subtitle">Primeira vez: identifique o rosto e selecione o aluno. Próximas fotos: toque em “Testar reconhecimento nesta foto” se não ocorrer automaticamente. Casos incertos continuam pendentes. Guarde sua frase de acesso; sem ela não é possível recuperar os perfis.</p>
   </div>
   <div class="photo-viewers">
     <video id="photo-video" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
