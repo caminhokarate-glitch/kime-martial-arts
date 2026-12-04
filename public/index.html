@@ -27,16 +27,21 @@
     <button type="button" id="photo-capture" disabled>Fotografar</button>
     <button type="button" id="photo-discard" disabled>Descartar foto</button>
   </div>
+  <div class="photo-detection" id="photo-detection" hidden>
+    <button id="photo-detect-faces" type="button" class="primary">Localizar rostos automaticamente (teste)</button>
+    <p id="photo-detection-status" role="status" aria-live="polite">A detecção local identifica apenas regiões com rostos, não nomes de pessoas.</p>
+  </div>
   <div class="photo-viewers">
     <video id="photo-video" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
     <div id="photo-tag-stage" class="photo-tag-stage" hidden>
       <img id="photo-preview" alt="Foto de teste temporária; toque em um rosto para associar manualmente ao aluno" hidden>
       <div id="photo-markers" class="photo-markers" aria-label="Marcadores temporários de rostos"></div>
+      <div id="photo-detected-faces" class="photo-detected-faces" aria-label="Rostos localizados na fotografia"></div>
     </div>
   </div>
   <div id="photo-association" class="photo-association" hidden>
     <h3>Identificar rosto na fotografia</h3>
-    <p class="subtitle">Etapa manual: toque sobre cada rosto, escolha um aluno e confirme. Ainda não há detecção ou reconhecimento automático.</p>
+    <p class="subtitle">Depois de localizar os rostos, selecione um aluno e toque na marcação correspondente para confirmar a presença. O reconhecimento automático de nomes ainda não está ativo.</p>
     <div class="form">
       <label>Aluno da turma<select id="photo-student-select"><option value="">Selecione o aluno</option></select></label>
       <button type="button" id="photo-add-marker" class="primary">Marcar rosto na foto</button>
@@ -53,7 +58,7 @@
       </div>
       <p id="photo-new-student-feedback" role="status" aria-live="polite"></p>
     </form>
-    <p id="photo-tap-hint" role="status">Ative “Marcar rosto na foto” e toque no rosto.</p>
+    <p id="photo-tap-hint" role="status">Selecione o aluno e toque sobre o rosto localizado. Se não houver detecção, use “Marcar rosto na foto”.</p>
     <div id="photo-associated-list" aria-live="polite"></div>
     <p class="subtitle">Ao associar manualmente o rosto, a presença é salva imediatamente no D1 e confirmada na tela. Alunos não identificados ficam pendentes, nunca recebem falta somente por não aparecerem na foto. Nenhuma identificação biométrica é armazenada.</p>
   </div>
