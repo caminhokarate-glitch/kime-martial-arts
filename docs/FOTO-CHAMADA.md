@@ -30,3 +30,10 @@ Referências:
 - https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-instaura-processo-sancionador-contra-governo-do-parana-por-coleta-de-biometria-dos-estudantes
 - https://www.gov.br/anpd/pt-br/acesso-a-informacao/perguntas-frequentes
 - https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
+
+## Experimento de detecção de rostos (04/12/2026)
+- Após carregar fotografia de teste, botão **Localizar rostos automaticamente (teste)** chama o detector MediaPipe no browser e mostra caixas clicáveis. Detecção apenas localiza regiões faciais: **não descobre nomes e não reconhece indivíduos**.
+- O usuário escolhe manualmente o aluno e toca no rosto localizado; esta confirmação grava presença no D1, como já ocorria pela marcação manual. Rostos não detectados e alunos não vistos não recebem falta automática.
+- O SDK WebAssembly é carregado via jsDelivr, e o modelo pelo Google Cloud Storage somente após tocar em Localizar rostos; esses servidores recebem solicitações de rede/metadados, mas a imagem não é enviada para detecção. O processamento local depende de navegador, conectividade para obter código/modelo e suporte a WebAssembly. Se falhar, resta opção de marcar manualmente.
+- **Não há templates, embeddings, banco biométrico nem identificação futura automática.** Não usar fotos reais de estudantes antes da avaliação legal/técnica, especialmente se menores.
+- A versão do SDK no protótipo é fixada em 0.10.22. Antes de produção, migrar a distribuição para arquivos auditados hospedados no próprio domínio e revisar CSP e retenção.
