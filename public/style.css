@@ -153,3 +153,19 @@ input,select{max-width:100%;min-width:0}
  header,nav#main-navigation,.attendance-actionbar{display:none!important}
  main{padding:0!important}
 }
+
+/* Correção para Android/iPhone: a barra de salvamento não encobre os alunos */
+@media(max-width:800px){
+ .attendance-actionbar{
+  position:static;
+  bottom:auto;
+  z-index:auto;
+  box-shadow:none;
+  margin-top:16px;
+  padding:13px;
+ }
+ #attendance-panel{padding-bottom:18px}
+ .photo-viewers img{height:auto;max-width:100%;min-height:0;aspect-ratio:auto}
+ .photo-viewers img:not([src]){display:none!important}
+ .photo-actions button:disabled{display:none}
+}
