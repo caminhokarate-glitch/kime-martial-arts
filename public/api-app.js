@@ -5,6 +5,8 @@ const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let classes=[],students=[],role=null,currentSession=null,attendanceRecords={};
 $('attendance-date').value=today();
+$('report-day').value=today();
+$('pdf-report-day').value=today();
 $('report-month').value=today().slice(0,7);
 const message=(s,error=false)=>{const e=$('kime-message');e.textContent=s;e.style.color=error?'#ffb5a8':'#a6e2ff';};
 async function api(path,method='GET',body){
@@ -24,6 +26,7 @@ function render(){
  setOptions($('student-class'),'Selecione uma turma');
  setOptions($('attendance-class'),'Selecione uma turma');
  setOptions($('report-class'),'Todas as turmas');
+ setOptions($('pdf-report-class'),'Todas as turmas');
  $('class-list').innerHTML=classes.length?'<div class="list">'+classes.map(c=>'<div class="item"><div><strong>'+escapeHTML(c.name)+'</strong><br><small>'+escapeHTML(c.modality)+' · '+escapeHTML(c.schedule||'Horário não informado')+'</small></div><span class="badge">'+students.filter(s=>s.classId===c.id).length+' alunos</span></div>').join('')+'</div>':'Nenhuma turma registrada no D1.';
  $('student-list').innerHTML=students.length?'<div class="list">'+students.map(s=>'<div class="item"><div><strong>'+escapeHTML(s.name)+'</strong><br><small>'+escapeHTML(classes.find(c=>c.id===s.classId)?.name||'Turma desconhecida')+'</small></div><span class="badge">'+(s.active?'Ativo':'Inativo')+'</span></div>').join('')+'</div>':'Nenhum aluno registrado no D1.';
  $('stats').innerHTML=[['Alunos cadastrados',students.length],['Turmas',classes.length],['Presentes hoje','—'],['Faltosos hoje','—']].map(([name,value])=>'<div class="stat"><b>'+value+'</b><span>'+escapeHTML(name)+'</span></div>').join('');
@@ -241,22 +244,163 @@ async function saveAttendance(){
   try{await updateDashboard();}catch{message('Chamada processada; o painel não atualizou. Recarregue a página.',true);}
  }
 }
+
+const localDateBR=date=>date.split('-').reverse().join('/');
+const statusLabels={present:'PRESENTE',absent:'FALTA INJUSTIFICADA',justified:'FALTA JUSTIFICADA',pending:'PENDENTE'};
+const reportClassLabel=id=>classes.find(c=>c.id===id)?.name||'Todas as turmas';
+let dailyReportText='',dailyReportKey='';
+function dailySummary(data){
+ const counts={present:0,absent:0,justified:0,pending:0};
+ for(const entry of data.records){
+  const status=Object.hasOwn(counts,entry.status)?entry.status:'pending';
+  counts[status]++;
+ }
+ return counts;
+}
+function buildDailyText(data,classId){
+ const counts=dailySummary(data);
+ const lines=[
+  '🥋 KIME KARATE SOCIAL',
+  'CHAMADA DO DIA — '+localDateBR(data.date),
+  'Turma: '+reportClassLabel(classId),
+  ''
+ ];
+ if(!data.lessons.length){
+  lines.push('Nenhuma aula registrada para esta data e turma.');
+ } else {
+  for(const lesson of data.lessons){
+   lines.push('TURMA: '+lesson.className+' — '+lesson.modality);
+   const rows=data.records.filter(x=>x.sessionId===lesson.id);
+   if(!rows.length)lines.push('Nenhum aluno ativo nesta turma.');
+   for(const student of rows){
+    const label=statusLabels[student.status]||'PENDENTE';
+    lines.push((student.status==='present'?'✅ ':student.status==='absent'?'❌ ':student.status==='justified'?'🟦 ':'⏳ ')+student.name+' — '+label);
+   }
+   lines.push('');
+  }
+ }
+ lines.push('Resumo: '+counts.present+' presente(s), '+counts.absent+' falta(s) injustificada(s), '+
+   counts.justified+' justificada(s), '+counts.pending+' pendente(s).');
+ lines.push('Situações pendentes não são consideradas faltas.');
+ lines.push('Relatório experimental. Confira antes de compartilhar.');
+ return lines.join('\n');
+}
+function buildMonthlyText(data,classId){
+ const lines=['KIME MARTIAL ARTS','RELATÓRIO MENSAL','Mês: '+data.month.split('-').reverse().join('/'),
+  'Turma: '+reportClassLabel(classId),''];
+ if(!data.items.length)lines.push('Nenhum aluno ativo encontrado para os filtros.');
+ for(const s of data.items){
+  lines.push(s.name+' ('+s.className+') — Aulas: '+s.lessons+' | Presenças: '+s.present+
+   ' | Faltas injustificadas: '+s.absent+' | Justificadas: '+s.justified+' | Pendentes: '+s.pending);
+ }
+ lines.push('','Dados experimentais. Pendentes não equivalem a faltas.');
+ return lines.join('\n');
+}
+function clearDailyReport(){
+ dailyReportText='';dailyReportKey='';
+ $('copy-report').disabled=true;$('share-report').disabled=true;
+ $('report-output').textContent='Selecione “Consultar chamada do dia” para atualizar os dados do D1.';
+}
+$('report-day').addEventListener('change',clearDailyReport);
+$('report-class').addEventListener('change',clearDailyReport);
 $('generate-report').onclick=()=>guarded(async()=>{
- const m=$('report-month').value,c=$('report-class').value;
- if(!m)return message('Selecione um mês.',true);
- const params=new URLSearchParams({month:m});if(c)params.set('classId',c);
- const data=await api('/reports?'+params);
- let lines=['KIME MARTIAL ARTS','RELATÓRIO MENSAL','Mês: '+m,'Turma: '+(classes.find(x=>x.id===c)?.name||'Todas'),''];
- for(const s of data.items)lines.push(s.name+' ('+s.className+') — Presenças: '+s.present+' | Faltas: '+s.absent+' | Justificadas: '+s.justified);
- if(!data.items.length)lines.push('Nenhum aluno encontrado.');
- lines.push('','Relatório em fase de testes. Não usar para decisões oficiais.');
- $('report-output').textContent=lines.join('\n');message('Relatório consultado no D1.');
+ const day=$('report-day').value,classId=$('report-class').value;
+ if(!day)return message('Selecione a data da aula.',true);
+ $('copy-report').disabled=true;$('share-report').disabled=true;
+ $('report-output').textContent='Consultando aula no D1...';
+ const params=new URLSearchParams({date:day});if(classId)params.set('classId',classId);
+ try{
+  const data=await api('/reports/daily?'+params);
+  dailyReportText=buildDailyText(data,classId);
+  dailyReportKey=day+'|'+classId;
+  $('report-output').textContent=dailyReportText;
+  $('copy-report').disabled=!data.lessons.length;
+  $('share-report').disabled=!data.lessons.length;
+  message(data.lessons.length?'Chamada diária consultada no D1.':'Não há aula registrada nessa data para os filtros escolhidos.');
+ }catch(e){
+  clearDailyReport();$('report-output').textContent='Falha ao consultar a chamada.';
+  throw e;
+ }
 });
-$('copy-report').onclick=()=>guarded(async()=>{await navigator.clipboard.writeText($('report-output').textContent);message('Relatório copiado.');});
-$('share-report').onclick=async()=>{
- const text=$('report-output').textContent;
- if(navigator.share){try{await navigator.share({text});}catch{}}
- else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+async function ensureDailyFresh(){
+ if(!dailyReportText || dailyReportKey!==$('report-day').value+'|'+$('report-class').value){
+  throw new Error('Consulte a chamada da data selecionada antes de compartilhar.');
+ }
+ return dailyReportText;
+}
+$('copy-report').onclick=()=>guarded(async()=>{
+ const text=await ensureDailyFresh();
+ await navigator.clipboard.writeText(text);
+ message('Texto da aula copiado. Escolha a conversa no WhatsApp e cole.');
+});
+$('share-report').onclick=()=>guarded(async()=>{
+ const text=await ensureDailyFresh();
+ if(navigator.share){
+  try{await navigator.share({text});}
+  catch(e){if(e.name!=='AbortError')throw e;}
+ }else{
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+ }
+});
+const pdfType=$('pdf-report-type'),pdfStatus=$('pdf-report-status');
+pdfType.addEventListener('change',()=>{
+ const monthly=pdfType.value==='monthly';
+ $('pdf-day-field').hidden=monthly;
+ $('pdf-month-field').hidden=!monthly;
+ pdfStatus.textContent='';
+});
+$('print-report').onclick=async()=>{
+ const button=$('print-report'),type=pdfType.value,classId=$('pdf-report-class').value;
+ button.disabled=true;button.textContent='Preparando relatório...';
+ pdfStatus.textContent='Consultando o banco D1 para preparar o documento.';
+ try{
+  let title='',metadata='',body='';
+  if(type==='daily'){
+   const day=$('pdf-report-day').value;
+   if(!day)throw new Error('Selecione a data da aula.');
+   const p=new URLSearchParams({date:day});if(classId)p.set('classId',classId);
+   const data=await api('/reports/daily?'+p);
+   if(!data.lessons.length)throw new Error('Nenhuma aula registrada nesta data e turma.');
+   title='Relatório por aula';
+   metadata='Data da aula: '+localDateBR(day)+' · Turma: '+reportClassLabel(classId);
+   const summary=dailySummary(data);
+   const columns=['Aluno','Situação','Motivo da justificativa'];
+   const rows=data.lessons.flatMap(lesson=>{
+    const studentsForLesson=data.records.filter(x=>x.sessionId===lesson.id);
+    return studentsForLesson.map(student=>[
+     (classId?'':lesson.className+' — ')+student.name,
+     statusLabels[student.status]||'PENDENTE',
+     student.status==='justified'?(student.reason||'Justificada'):'—'
+    ]);
+   });
+   body=reportTable(columns,rows);
+   body+='<p><strong>Resumo:</strong> '+summary.present+' presente(s), '+summary.absent+
+     ' falta(s) injustificada(s), '+summary.justified+' falta(s) justificada(s), '+summary.pending+' pendente(s).</p>';
+  }else{
+   const month=$('report-month').value;
+   if(!month)throw new Error('Selecione o mês de referência.');
+   const p=new URLSearchParams({month});if(classId)p.set('classId',classId);
+   const data=await api('/reports?'+p);
+   title='Relatório mensal';
+   metadata='Mês: '+month.split('-').reverse().join('/')+' · Turma: '+reportClassLabel(classId);
+   body=reportTable(
+    ['Aluno','Turma','Aulas','Presenças','Faltas','Justificadas','Pendentes'],
+    data.items.map(s=>[s.name,s.className,s.lessons,s.present,s.absent,s.justified,s.pending])
+   );
+  }
+  const print=$('print-report-document');
+  print.innerHTML='<h1>KIME MARTIAL ARTS</h1><h2>'+escapeHTML(title)+'</h2><p>'+escapeHTML(metadata)+'</p>'+
+    body+'<p class="print-note">Relatório experimental gerado a partir do Cloudflare D1. Registros pendentes não são faltas.</p>';
+  pdfStatus.textContent='Relatório preparado. Na janela de impressão, selecione Salvar como PDF.';
+  window.print();
+ }catch(e){
+  pdfStatus.textContent='Não foi possível gerar o relatório: '+(e.message||'erro desconhecido');
+  message(pdfStatus.textContent,true);
+ }finally{button.disabled=false;button.textContent='Gerar PDF / Imprimir';}
 };
-$('print-report').onclick=()=>window.print();
+function reportTable(cols,rows){
+ const head='<thead><tr>'+cols.map(col=>'<th>'+escapeHTML(col)+'</th>').join('')+'</tr></thead>';
+ const body='<tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ return '<table class="print-table">'+head+body+'</table>'+(rows.length?'':'<p>Nenhum aluno encontrado.</p>');
+}
 guarded(load);
