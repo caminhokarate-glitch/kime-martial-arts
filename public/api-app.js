@@ -43,20 +43,36 @@ function refreshPhotoStudents(){
 // Cadastro rápido dentro da chamada: mantém foto, marcações e alterações ainda não salvas.
 function closeQuickStudentForm(){
  $('photo-new-student-form').hidden=true;
+ $('photo-new-student-form').style.display='';
  $('photo-new-student-toggle').hidden=false;
  $('photo-new-student-name').value='';
  $('photo-new-student-feedback').textContent='';
 }
-$('photo-new-student-toggle').addEventListener('click',()=>{
- if(!currentSession)return photoStatus('Abra uma aula antes de cadastrar o aluno.',true);
- if(role!=='admin')return photoStatus('Sua conta não tem permissão para cadastrar alunos. Solicite ao administrador.',true);
- const schoolClass=classes.find(c=>c.id===currentSession.classId);
- $('photo-new-student-class').textContent='Turma: '+(schoolClass?.name||'Turma selecionada')+' — será vinculada automaticamente.';
- $('photo-new-student-form').hidden=false;
- $('photo-new-student-toggle').hidden=true;
- $('photo-new-student-feedback').textContent='';
- $('photo-new-student-name').focus();
-});
+function openQuickStudentForm(){
+ const form=$('photo-new-student-form'),toggle=$('photo-new-student-toggle');
+ // Abrir o formulário deve funcionar mesmo se a sessão ou a permissão estiverem incompletas.
+ // Somente o botão de salvar depende de autorização da API.
+ form.hidden=false;
+ form.style.display='block';
+ toggle.hidden=true;
+ const schoolClass=classes.find(c=>c.id===currentSession?.classId);
+ $('photo-new-student-class').textContent=currentSession
+  ?'Turma: '+(schoolClass?.name||'Turma selecionada')+' — vínculo automático.'
+  :'Abra a chamada para selecionar a turma antes do cadastro.';
+ const allowed=currentSession && role==='admin';
+ $('photo-new-student-submit').disabled=!allowed;
+ $('photo-new-student-feedback').textContent=!currentSession
+  ?'Abra uma chamada antes de salvar o aluno.'
+  :role!=='admin'
+   ?'Sua conta não tem permissão para cadastrar alunos. Solicite ao administrador.'
+   :'Informe o nome do novo aluno para cadastrá-lo na turma desta chamada.';
+ photoStatus('Formulário de cadastro rápido aberto.');
+ requestAnimationFrame(()=>{
+  form.scrollIntoView({block:'center',behavior:'smooth'});
+  if(allowed)$('photo-new-student-name').focus({preventScroll:true});
+ });
+}
+$('photo-new-student-toggle').onclick=openQuickStudentForm;
 $('photo-new-student-cancel').addEventListener('click',closeQuickStudentForm);
 let quickStudentSaving=false;
 $('photo-new-student-form').addEventListener('submit',async e=>{
