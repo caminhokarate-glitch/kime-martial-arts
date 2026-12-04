@@ -21,3 +21,10 @@ Relatórios podem ser copiados para WhatsApp ou impressos/salvos como PDF pelo n
 - `public/`: protótipo da interface PWA.
 - `database/schema.sql`: proposta de estrutura D1 futura, não ligada ao protótipo.
 - `wrangler.toml.example`: configuração-base para integração futura.
+
+## Integração D1 experimental (dezembro 2026)
+O arquivo `public/api-app.js` passou a ser carregado pelo `public/index.html`. A interface usa a API protegida em `/api` e salva turmas, alunos e chamadas no Cloudflare D1. O antigo `public/app.js` permanece apenas como referência histórica da demonstração local, **não é carregado**.
+
+**Atenção:** não use dados reais nesta versão. A integração ainda exige revisão de autenticação, proteção contra CSRF, controle de acesso por turma, testes completos de concorrência, governança LGPD, migrações, backup e políticas de exclusão/retificação. A chamada utiliza o estado `pending` e exige conferência explícita. Não há reconhecimento facial.
+
+Os indicadores do painel que dependem de frequências consolidadas continuam em desenvolvimento; não são relatórios oficiais.
