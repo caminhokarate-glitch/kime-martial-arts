@@ -231,7 +231,9 @@ $('photo-detect-faces').addEventListener('click',async()=>{
  const generation=photoGeneration;
  try{
   const detector=await import('./face-detection.js');
-  const found=await detector.detectFacesInImage(image);
+  const found=await detector.detectFacesInImage(image,(progress)=>{
+   if(generation===photoGeneration)$('photo-detection-status').textContent=progress;
+  });
   if(generation!==photoGeneration)return;
   detectedFaces=found;renderDetectedFaces();
   $('photo-detection-status').textContent=found.length
@@ -240,8 +242,9 @@ $('photo-detect-faces').addEventListener('click',async()=>{
  }catch(error){
   if(generation!==photoGeneration)return;
   detectedFaces=[];renderDetectedFaces();
-  $('photo-detection-status').textContent='Detector indisponível neste navegador ou conexão. Use a marcação manual. A imagem não foi enviada à API.';
-  console.warn('Face detector unavailable',error.message);
+  const detail=String(error?.message||'Falha não identificada').slice(0,270);
+  $('photo-detection-status').textContent='Não foi possível iniciar o detector. '+detail+' — Use marcação manual enquanto corrigimos. A foto não foi enviada ao servidor.';
+  console.warn('Face detector unavailable:',detail);
  }finally{detectingFaces=false;button.disabled=false;}
 });
 function photoStatus(text,isError=false){
