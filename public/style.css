@@ -52,3 +52,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .print-table th{background:#eee!important;color:#111!important}
  .print-note{border-top:1px solid #bbb;padding-top:10pt;color:#555;font-size:8pt}
 }
+
+
+/* Captura de foto coletiva — somente prévia local */
+.photo-panel-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.photo-panel-head h2{margin:0}
+.photo-disclaimer{background:#302718;border:1px solid #8e6d35;color:#f1d59e;border-radius:10px;padding:11px 14px;font-size:13px}
+.photo-actions{align-items:center}
+.photo-upload{cursor:pointer;border:1px solid #40506b;border-radius:9px;padding:10px 14px;background:#27344a;color:var(--text);font-size:14px}
+.photo-upload:hover{border-color:var(--blue)}
+.photo-upload input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0;border:0}
+.photo-upload:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.photo-viewers{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.photo-viewers video,.photo-viewers img{display:block;width:100%;max-width:760px;max-height:430px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#05090e}
+.photo-viewers video[hidden],.photo-viewers img[hidden]{display:none}
+#photo-status{font-size:13px;color:#aac9ed;min-height:18px}
+#photo-status[data-kind=error]{color:#ffb4ae}
+@media print{.photo-panel{display:none!important}}
