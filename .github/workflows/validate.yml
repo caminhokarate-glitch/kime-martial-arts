@@ -15,6 +15,7 @@ jobs:
           node --check public/app.js
           node --check public/api-app.js
           node --check public/face-detection.js
+          node --check --input-type=module < public/face-recognition-local.js
           node --check --input-type=module < src/worker.js
           node --check --input-type=module < 'functions/api/[[path]].js'
       - name: Conferir arquivos essenciais
