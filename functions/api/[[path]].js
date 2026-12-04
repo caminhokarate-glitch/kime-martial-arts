@@ -67,6 +67,9 @@ export async function onRequest({request,env}){
    if(role!=="admin")return fail("Apenas administradores.",403);
    const b=await body(request),name=clean(b.name,80),modality=clean(b.modality,40),schedule=clean(b.schedule,100);
    if(!name||!modality)return fail("Nome e modalidade são obrigatórios.");
+   // Defesa adicional contra envios repetidos; não substitui restrição UNIQUE atômica no banco.
+   const existing=await env.DB.prepare("SELECT id FROM classes WHERE lower(trim(name))=lower(?) AND lower(trim(modality))=lower(?) AND lower(trim(coalesce(schedule,'')))=lower(?) LIMIT 1").bind(name,modality,schedule).first();
+   if(existing)return fail("Essa turma já está cadastrada.",409);
    const id=crypto.randomUUID();
    await env.DB.prepare("INSERT INTO classes (id,name,modality,schedule) VALUES (?,?,?,?)").bind(id,name,modality,schedule).run();
    return json({id},201);
