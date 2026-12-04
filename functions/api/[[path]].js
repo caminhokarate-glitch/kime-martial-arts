@@ -148,18 +148,38 @@ export async function onRequest({request,env}){
     ORDER BY absent DESC,s.display_name`).bind(m+"-01",m+"-32").all();
    return json({date:today,month:m,today:{present:daily?.present??0,absent:daily?.absent??0,justified:daily?.justified??0},alerts:monthly.results});
   }
+  if(route==="reports/daily"&&request.method==="GET"){
+   const p=new URL(request.url).searchParams,day=clean(p.get("date"),10),classId=clean(p.get("classId"),50);
+   if(!dateOk(day)||(classId&&!validId(classId)))return fail("Data ou turma inválida.");
+   const lessons=await env.DB.prepare(`SELECT se.id,se.lesson_date AS date,c.id AS classId,c.name AS className,c.modality
+     FROM sessions se JOIN classes c ON c.id=se.class_id
+     WHERE se.lesson_date=? AND (?='' OR c.id=?)
+     ORDER BY c.name,se.id`).bind(day,classId,classId).all();
+   const roster=await env.DB.prepare(`SELECT se.id AS sessionId,s.id AS studentId,s.display_name AS name,
+     COALESCE(a.status,'pending') AS status,
+     CASE WHEN a.status='justified' THEN a.reason ELSE NULL END AS reason,
+     a.updated_at AS updatedAt
+     FROM sessions se
+     JOIN students s ON s.class_id=se.class_id AND s.active=1
+     LEFT JOIN attendance a ON a.session_id=se.id AND a.student_id=s.id
+     WHERE se.lesson_date=? AND (?='' OR se.class_id=?)
+     ORDER BY s.display_name,s.id`).bind(day,classId,classId).all();
+   return json({date:day,lessons:lessons.results,records:roster.results});
+  }
   if(route==="reports"&&request.method==="GET"){
    const p=new URL(request.url).searchParams;const m=clean(p.get("month"),7),c=clean(p.get("classId"),50);
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||c&&!validId(c))return fail("Filtros inválidos.");
    const safe=await env.DB.prepare(`SELECT s.id,s.display_name AS name,c.name AS className,
-    SUM(CASE WHEN se.id IS NOT NULL AND a.status='present' THEN 1 ELSE 0 END) AS present,
-    SUM(CASE WHEN se.id IS NOT NULL AND a.status='absent' THEN 1 ELSE 0 END) AS absent,
-    SUM(CASE WHEN se.id IS NOT NULL AND a.status='justified' THEN 1 ELSE 0 END) AS justified
+    COUNT(se.id) AS lessons,
+    SUM(CASE WHEN a.status='present' THEN 1 ELSE 0 END) AS present,
+    SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END) AS absent,
+    SUM(CASE WHEN a.status='justified' THEN 1 ELSE 0 END) AS justified,
+    SUM(CASE WHEN se.id IS NOT NULL AND (a.status IS NULL OR a.status='pending') THEN 1 ELSE 0 END) AS pending
     FROM students s JOIN classes c ON c.id=s.class_id
-    LEFT JOIN attendance a ON a.student_id=s.id
-    LEFT JOIN sessions se ON se.id=a.session_id AND se.lesson_date>=? AND se.lesson_date<?
+    LEFT JOIN sessions se ON se.class_id=s.class_id AND se.lesson_date>=? AND se.lesson_date<?
+    LEFT JOIN attendance a ON a.session_id=se.id AND a.student_id=s.id
     WHERE s.active=1 AND (?='' OR s.class_id=?)
-    GROUP BY s.id ORDER BY s.display_name`).bind(m+"-01",m+"-32",c,c).all();
+    GROUP BY s.id ORDER BY c.name,s.display_name`).bind(m+"-01",m+"-32",c,c).all();
    return json({month:m,items:safe.results});
   }
   return fail("Rota não encontrada.",404);
