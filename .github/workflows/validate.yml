@@ -13,6 +13,7 @@ jobs:
       - name: Verificar sintaxe do JavaScript
         run: |
           node --check public/app.js
+          node --check --input-type=module < src/worker.js
           node --check --input-type=module < 'functions/api/[[path]].js'
       - name: Conferir arquivos essenciais
         run: |
