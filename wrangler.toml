@@ -1,0 +1,14 @@
+# KIME MARTIAL ARTS — Cloudflare Worker com arquivos estáticos e D1.
+name = "kime-martial-arts"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api", "/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kime-martial-arts"
+database_id = "8d7b0841-5c4b-4de2-b22e-3a222ec390bd"
