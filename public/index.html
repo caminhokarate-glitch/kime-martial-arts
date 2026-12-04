@@ -29,7 +29,21 @@
   </div>
   <div class="photo-viewers">
     <video id="photo-video" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
-    <img id="photo-preview" alt="Prévia temporária da fotografia coletiva; não enviada nem armazenada no D1" hidden>
+    <div id="photo-tag-stage" class="photo-tag-stage" hidden>
+      <img id="photo-preview" alt="Foto de teste temporária; toque em um rosto para associar manualmente ao aluno" hidden>
+      <div id="photo-markers" class="photo-markers" aria-label="Marcadores temporários de rostos"></div>
+    </div>
+  </div>
+  <div id="photo-association" class="photo-association" hidden>
+    <h3>Identificar rosto na fotografia</h3>
+    <p class="subtitle">Etapa manual: toque sobre cada rosto, escolha um aluno e confirme. Ainda não há detecção ou reconhecimento automático.</p>
+    <div class="form">
+      <label>Aluno da turma<select id="photo-student-select"><option value="">Selecione o aluno</option></select></label>
+      <button type="button" id="photo-add-marker" class="primary">Marcar rosto na foto</button>
+    </div>
+    <p id="photo-tap-hint" role="status">Ative “Marcar rosto na foto” e toque no rosto.</p>
+    <div id="photo-associated-list" aria-live="polite"></div>
+    <p class="subtitle">Ao associar, a presença fica preparada na chamada, mas só será registrada quando você clicar em “Salvar alterações no D1”. Nenhuma identificação biométrica é armazenada.</p>
   </div>
   <p id="photo-status" role="status" aria-live="polite">Abra uma aula para testar a captura da fotografia coletiva.</p>
 </div>
