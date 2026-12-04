@@ -69,3 +69,87 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #photo-status{font-size:13px;color:#aac9ed;min-height:18px}
 #photo-status[data-kind=error]{color:#ffb4ae}
 @media print{.photo-panel{display:none!important}}
+
+
+/* KIME mobile-first polish — keeps desktop layout intact */
+:root{--touch:48px}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{min-width:0;overflow-x:hidden}
+.layout,main,.page,.panel,.form,.form label{min-width:0}
+button,select,input{touch-action:manipulation}
+button{min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible,.photo-upload:focus-within{outline:2px solid #77d8ff;outline-offset:3px}
+input,select{max-width:100%;min-width:0}
+.item{overflow-wrap:anywhere}
+#kime-message:not(:empty){padding:10px 13px;border-radius:9px;background:#1d3043;border:1px solid #315373;margin:8px 0 14px;overflow-wrap:anywhere}
+@media (min-width:801px) and (max-width:1120px){
+ .layout{grid-template-columns:170px minmax(0,1fr)}
+ main{padding:20px}
+ .panel{padding:18px}
+ .attendance-row{grid-template-columns:minmax(120px,1fr) minmax(150px,190px) minmax(160px,1.2fr)}
+}
+@media (max-width:800px){
+ body{font-size:16px}
+ header{position:sticky;top:0;z-index:20;padding:11px 14px;min-height:68px;box-shadow:0 4px 16px #05091399}
+ .brand{min-width:0;gap:10px}
+ .brand strong{font-size:14px;line-height:1.2}
+ .brand small{font-size:10px;line-height:1.4}
+ .mark{font-size:22px;padding:3px 11px;border-radius:9px;flex:none}
+ .layout{display:block;min-height:calc(100dvh - 68px)}
+ nav#main-navigation{position:fixed;bottom:0;left:0;right:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:0;padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #35455e;border-bottom:0;background:#101827;box-shadow:0 -5px 20px #030713aa;overflow:visible}
+ nav#main-navigation button{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;white-space:normal;overflow-wrap:normal;font-size:11px;line-height:1.1;min-width:0;min-height:57px;padding:7px 2px;border-radius:9px;font-weight:600}
+ nav#main-navigation button::before{display:block;font-size:20px;line-height:22px;font-weight:400}
+ nav#main-navigation button[data-page="dashboard"]::before{content:"⌂"}
+ nav#main-navigation button[data-page="students"]::before{content:"♙"}
+ nav#main-navigation button[data-page="classes"]::before{content:"▤"}
+ nav#main-navigation button[data-page="attendance"]::before{content:"☑"}
+ nav#main-navigation button[data-page="reports"]::before{content:"▥"}
+ main{padding:16px 12px calc(112px + env(safe-area-inset-bottom));max-width:100%}
+ h1{font-size:clamp(23px,6vw,29px);margin-top:3px}
+ h2{font-size:18px}
+ .subtitle{font-size:13px;margin:5px 0 15px}
+ .warning{font-size:12px;line-height:1.45;padding:10px 12px;margin-bottom:15px}
+ .panel{padding:16px 13px;border-radius:12px;margin:12px 0 18px;overflow:visible}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .stat{padding:15px 12px;min-width:0}
+ .stat b{font-size:27px}
+ .stat span{font-size:12px;overflow-wrap:anywhere}
+ .form{display:flex;flex-direction:column;align-items:stretch;gap:13px}
+ .form label{flex:none;width:100%;font-size:13px}
+ input,select{font-size:16px;min-height:var(--touch);padding:12px 11px}
+ .form button,.actions button,.photo-upload{min-height:var(--touch);width:100%;text-align:center}
+ .actions{flex-direction:column;align-items:stretch;gap:9px}
+ .item{align-items:start;gap:8px}
+ .item strong{font-size:14px}
+ .item small{font-size:12px}
+ .attendance-heading{gap:8px}
+ .attendance-online{margin:0 0 8px}
+ .attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .attendance-count{padding:11px 9px}
+ .attendance-count strong{font-size:23px}
+ .attendance-row{grid-template-columns:minmax(0,1fr);gap:12px;border:1px solid #2c3d54;margin:10px 0;padding:13px 12px;border-radius:12px}
+ .attendance-row label{font-size:13px}
+ .attendance-identity strong{font-size:16px}
+ .attendance-actionbar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:10;display:flex;flex-direction:column;align-items:stretch;background:#162235;border:1px solid #38526b;border-radius:12px;padding:12px;box-shadow:0 -5px 18px #050913aa}
+ .attendance-actionbar button{width:100%;min-height:52px}
+ #attendance-dirty-count{text-align:center}
+ .photo-actions{display:flex;flex-direction:column;align-items:stretch}
+ .photo-panel-head{flex-direction:column;gap:6px}
+ .photo-viewers video,.photo-viewers img{max-width:100%;max-height:55dvh}
+ .photo-upload{display:flex;align-items:center;justify-content:center}
+ .report-preview{padding:13px;max-height:50dvh;overflow:auto}
+ .report-preview pre{font-size:12.5px;line-height:1.65}
+ #report-output{min-height:70px}
+ .report-block{overflow-wrap:anywhere}
+ .attendance-feedback{overflow-wrap:anywhere}
+}
+@media(max-width:375px){
+ main{padding-inline:9px}
+ .panel{padding:13px 10px}
+ nav#main-navigation{padding-left:3px;padding-right:3px}
+ nav#main-navigation button{font-size:10px}
+}
+@media print{
+ header,nav#main-navigation,.attendance-actionbar{display:none!important}
+ main{padding:0!important}
+}
