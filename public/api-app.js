@@ -21,6 +21,72 @@ async function guarded(job){try{return await job();}catch(e){message(e.message||
 /* Capture local e efêmera para ajudar a conferência da chamada.
    Não cria template facial, não faz reconhecimento nem persiste/upload de imagem. */
 let photoStream=null,photoGeneration=0;
+let photoTagging=false,photoTags=[];
+function resetPhotoTags(){
+ photoTagging=false;photoTags=[];
+ $('photo-association').hidden=true;
+ $('photo-tag-stage').hidden=true;
+ $('photo-markers').replaceChildren();
+ $('photo-associated-list').replaceChildren();
+ $('photo-add-marker').textContent='Marcar rosto na foto';
+ $('photo-tap-hint').textContent='Escolha um aluno, depois toque em “Marcar rosto na foto”.';
+}
+function refreshPhotoStudents(){
+ const select=$('photo-student-select');
+ select.replaceChildren(new Option('Selecione o aluno',''));
+ if(!currentSession)return;
+ for(const s of students.filter(x=>x.classId===currentSession.classId&&x.active)){
+  select.add(new Option(s.name,s.id));
+ }
+}
+function renderPhotoTags(){
+ const markers=$('photo-markers');markers.replaceChildren();
+ const list=$('photo-associated-list');list.replaceChildren();
+ for(const tag of photoTags){
+  const member=students.find(s=>s.id===tag.studentId);
+  if(!member)continue;
+  const marker=document.createElement('span');
+  marker.className='photo-marker';
+  marker.style.left=(tag.x*100).toFixed(2)+'%';
+  marker.style.top=(tag.y*100).toFixed(2)+'%';
+  marker.textContent=String(photoTags.indexOf(tag)+1);
+  marker.title=member.name;
+  markers.append(marker);
+  const row=document.createElement('div');row.className='photo-tag-item';
+  const label=document.createElement('span');label.textContent=(photoTags.indexOf(tag)+1)+'. '+member.name+' — presença preparada (não salva)';
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remover marcação';
+  remove.addEventListener('click',()=>{
+   photoTags=photoTags.filter(t=>t!==tag);
+   renderPhotoTags();
+  });
+  row.append(label,remove);list.append(row);
+ }
+}
+$('photo-add-marker').addEventListener('click',()=>{
+ const select=$('photo-student-select');
+ if(!select.value)return photoStatus('Primeiro selecione o aluno correspondente.',true);
+ if(photoTags.some(t=>t.studentId===select.value))return photoStatus('Esse aluno já foi marcado na foto. Remova a marcação anterior para trocar.',true);
+ photoTagging=true;
+ $('photo-tag-stage').classList.add('photo-tap-ready');
+ $('photo-tap-hint').textContent='Agora toque no centro do rosto de '+select.selectedOptions[0].text+'.';
+});
+$('photo-preview').addEventListener('click',event=>{
+ if(!photoTagging)return;
+ const studentId=$('photo-student-select').value;
+ const s=students.find(x=>x.id===studentId&&x.classId===currentSession?.classId);
+ if(!s)return photoStatus('Aluno não encontrado nesta turma.',true);
+ const rect=event.currentTarget.getBoundingClientRect();
+ const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+ const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+ photoTags.push({studentId,x,y});
+ photoTagging=false;$('photo-tag-stage').classList.remove('photo-tap-ready');
+ const select=[...document.querySelectorAll('.att-status')].find(x=>x.dataset.id===studentId);
+ if(select){select.value='present';markDirty(studentId);}
+ $('photo-student-select').value='';
+ $('photo-tap-hint').textContent='Associação visual registrada nesta foto. Selecione outro aluno para marcar mais um rosto.';
+ renderPhotoTags();
+ photoStatus('Marcação manual de '+s.name+' concluída. Para registrar presença, salve a chamada no D1.');
+});
 function photoStatus(text,isError=false){
  const status=$('photo-status');
  status.textContent=text;
@@ -32,6 +98,7 @@ function stopCamera(){
  $('photo-capture').disabled=true;
 }
 function discardPhoto(){
+ resetPhotoTags();
  photoGeneration++;
  stopCamera();
  const img=$('photo-preview');img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true;
@@ -40,6 +107,7 @@ function discardPhoto(){
  photoStatus('Foto descartada. Nenhuma imagem foi salva no D1.');
 }
 async function showPhoto(blob){
+ resetPhotoTags();
  const generation=++photoGeneration;
  const img=$('photo-preview');
  img.hidden=true;
@@ -62,6 +130,9 @@ async function showPhoto(blob){
   });
   if(generation!==photoGeneration)return;
   img.hidden=false;
+  $('photo-tag-stage').hidden=false;
+  $('photo-association').hidden=false;
+  refreshPhotoStudents();
   $('photo-discard').disabled=false;
   stopCamera();
   photoStatus('Foto carregada para conferência manual. A imagem não foi enviada ao servidor.');
@@ -215,6 +286,7 @@ $('load-attendance').addEventListener('click',async()=>{
  discardPhoto();
  $('photo-panel').hidden=false;
  currentSession=result.session;
+ refreshPhotoStudents();
  attendanceRecords=Object.fromEntries(result.records.map(r=>[r.studentId,r]));
  renderAttendance();
  message('Aula aberta no banco D1.');
