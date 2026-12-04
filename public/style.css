@@ -29,3 +29,26 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .attendance-feedback[data-kind="error"]{background:#49292b;border-color:#a45356;color:#ffd6d0}
 .attendance-feedback[data-kind="pending"]{background:#42341d;border-color:#936f39;color:#ffe1ad}
 @media(max-width:800px){.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-row{grid-template-columns:1fr}.attendance-online{margin-bottom:6px}}
+
+/* Relatórios diários em texto e impressão dedicada em PDF. */
+[hidden]{display:none!important}
+.report-block h2{margin-bottom:4px}
+.report-preview{border-radius:10px;margin-top:17px;padding:18px;background:#0e1725;border:1px solid #34435b;max-height:460px;overflow:auto}
+.report-preview pre{font:14px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#e5ecf9}
+#pdf-report-status{min-height:20px;color:#a8e3ff}
+#print-report-document{display:none}
+@media print{
+ @page{size:A4;margin:16mm}
+ body{background:#fff!important;color:#161616!important;font-family:Arial,sans-serif}
+ body > header,body > .layout{display:none!important}
+ #print-report-document{display:block!important;color:#181818;font-size:11pt}
+ #print-report-document h1{font-size:20pt;text-align:center;margin:0 0 8pt}
+ #print-report-document h2{font-size:15pt;text-align:center;margin:0 0 10pt}
+ #print-report-document > p{margin:8pt 0 14pt}
+ .print-table{width:100%;border-collapse:collapse;table-layout:auto;font-size:9.5pt}
+ .print-table th,.print-table td{border:1px solid #555;padding:6pt 5pt;text-align:left;overflow-wrap:anywhere}
+ .print-table thead{display:table-header-group}
+ .print-table tr{break-inside:avoid}
+ .print-table th{background:#eee!important;color:#111!important}
+ .print-note{border-top:1px solid #bbb;padding-top:10pt;color:#555;font-size:8pt}
+}
