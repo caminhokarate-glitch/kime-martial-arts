@@ -127,16 +127,6 @@ export async function onRequest({request,env}){
   if(route==="reports"&&request.method==="GET"){
    const p=new URL(request.url).searchParams;const m=clean(p.get("month"),7),c=clean(p.get("classId"),50);
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||c&&!validId(c))return fail("Filtros inválidos.");
-   const rows=await env.DB.prepare(`SELECT s.id,s.display_name AS name,c.name AS className,
-     COUNT(CASE WHEN a.status='present' THEN 1 END) AS present,
-     COUNT(CASE WHEN a.status='absent' THEN 1 END) AS absent,
-     COUNT(CASE WHEN a.status='justified' THEN 1 END) AS justified
-     FROM students s JOIN classes c ON c.id=s.class_id
-     LEFT JOIN attendance a ON a.student_id=s.id
-     LEFT JOIN sessions se ON se.id=a.session_id AND se.lesson_date>=? AND se.lesson_date<?
-     WHERE s.active=1 AND (?='' OR s.class_id=?)
-     GROUP BY s.id ORDER BY s.display_name`).bind(m+"-01",m+"-32",c,c).all();
-   // Aggregate using date-filtered sessions in ON, not attendance status unfiltered.
    const safe=await env.DB.prepare(`SELECT s.id,s.display_name AS name,c.name AS className,
     SUM(CASE WHEN se.id IS NOT NULL AND a.status='present' THEN 1 ELSE 0 END) AS present,
     SUM(CASE WHEN se.id IS NOT NULL AND a.status='absent' THEN 1 ELSE 0 END) AS absent,
