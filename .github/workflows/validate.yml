@@ -1,0 +1,22 @@
+name: Validar código
+on:
+  push:
+  pull_request:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar sintaxe do JavaScript
+        run: |
+          node --check public/app.js
+          node --check --input-type=module < 'functions/api/[[path]].js'
+      - name: Conferir arquivos essenciais
+        run: |
+          test -s public/index.html
+          test -s public/manifest.json
+          test -s database/schema.sql
+          node -e "JSON.parse(require('fs').readFileSync('public/manifest.json','utf8'));"
