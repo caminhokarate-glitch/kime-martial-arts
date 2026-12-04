@@ -22,10 +22,100 @@ async function guarded(job){try{return await job();}catch(e){message(e.message||
    Não cria template facial, não faz reconhecimento nem persiste/upload de imagem. */
 let photoStream=null,photoGeneration=0;
 let photoTagging=false,photoTags=[],detectedFaces=[],detectingFaces=false;
+
+let recognitionModulePromise=null,autoRecognitionBusy=false;
+async function recognitionModule(){
+ if(!recognitionModulePromise)recognitionModulePromise=import('./face-recognition-local.js')
+   .catch(e=>{recognitionModulePromise=null;throw e;});
+ return recognitionModulePromise;
+}
+function recognitionStatus(msg,error=false){
+ const el=$('photo-recognition-status');
+ el.textContent=msg;
+ el.dataset.kind=error?'error':'info';
+}
+async function runAutomaticRecognition(){
+ if(autoRecognitionBusy||!currentSession||$('photo-preview').hidden)return;
+ const rec=await recognitionModule();
+ if(!rec.isUnlocked())return;
+ if(document.querySelector('.attendance-row.attendance-dirty')){
+  return recognitionStatus('Há alterações manuais não salvas. Conclua-as antes de reconhecer automaticamente.',true);
+ }
+ autoRecognitionBusy=true;
+ const generation=photoGeneration,sessionId=currentSession.id,classId=currentSession.classId;
+ try{
+  recognitionStatus('Comparando rostos com referências criptografadas deste aparelho...');
+  const result=await rec.recognize($('photo-preview'),classId,msg=>recognitionStatus(msg));
+  if(generation!==photoGeneration||currentSession?.id!==sessionId)return;
+  let saved=0,skipped=0,failed=0;
+  for(const candidate of result.accepted){
+   if(generation!==photoGeneration||currentSession?.id!==sessionId)break;
+   const student=students.find(s=>s.id===candidate.studentId&&s.classId===classId&&s.active);
+   if(!student){skipped++;continue;}
+   const previous=attendanceRecords[student.id]?.status||'pending';
+   // Nunca sobrescrever uma falta/justificativa já confirmada; exige conferência manual.
+   if(previous==='absent'||previous==='justified'){skipped++;continue;}
+   try{
+    if(previous!=='present'){
+     await api('/sessions/'+encodeURIComponent(sessionId)+'/attendance','PUT',
+       {studentId:student.id,status:'present',reason:''});
+    }
+    if(!photoTags.some(t=>t.studentId===student.id)){
+     photoTags.push({studentId:student.id,
+       x:Math.min(1,candidate.box.x+candidate.box.width/2),
+       y:Math.min(1,candidate.box.y+candidate.box.height/2)});
+    }
+    saved++;
+   }catch(e){failed++;console.warn('Automatic presence failed:',e.message);}
+  }
+  if(generation!==photoGeneration||currentSession?.id!==sessionId)return;
+  if(saved||failed){
+   const fresh=await api('/sessions?'+new URLSearchParams({classId,date:currentSession.date}));
+   if(currentSession?.id!==sessionId)return;
+   attendanceRecords=Object.fromEntries(fresh.records.map(r=>[r.studentId,r]));
+   renderAttendance();renderPhotoTags();
+   try{await updateDashboard();}catch{}
+  }
+  const messageText=saved+' pessoa(s) reconhecida(s) e presença(s) conferida(s) no D1. '+
+   result.uncertain.length+' rosto(s) sem identificação segura. '+
+   skipped+' registro(s) mantido(s) para revisão. '+
+   (failed?failed+' erro(s) de gravação.':'');
+  recognitionStatus(messageText,Boolean(failed));
+  photoStatus('Reconhecimento local concluído; confira os casos pendentes. Não identificados não recebem falta.');
+ }catch(e){
+  recognitionStatus('Falha no reconhecimento local: '+(e.message||'Erro desconhecido')+'. A chamada manual continua disponível.',true);
+ }finally{autoRecognitionBusy=false;}
+}
+$('photo-recognition-unlock').addEventListener('click',async()=>{
+ const button=$('photo-recognition-unlock');
+ if(!$('photo-recognition-consent').checked){
+  return recognitionStatus('Confirme que o teste será exclusivamente com adulto autorizado.',true);
+ }
+ const pass=$('photo-recognition-pass').value;
+ button.disabled=true;button.textContent='Preparando...';
+ try{
+  const rec=await recognitionModule();
+  const count=await rec.unlock(pass);
+  $('photo-recognition-pass').value='';
+  $('photo-recognition-consent').checked=false;
+  recognitionStatus('Identificação local ativa. '+count+' referência(s) desbloqueada(s). Associe manualmente o primeiro rosto; as próximas fotos serão comparadas automaticamente.');
+  await runAutomaticRecognition();
+ }catch(error){recognitionStatus(error.message||'Falha ao desbloquear perfis.',true);}
+ finally{button.disabled=false;button.textContent='Habilitar identificação local';}
+});
+$('photo-recognition-erase').addEventListener('click',async()=>{
+ if(!confirm('Apagar definitivamente todas as referências biométricas de teste deste navegador?'))return;
+ try{
+  const rec=await recognitionModule();rec.erase();
+  recognitionStatus('Referências locais de reconhecimento apagadas. A chamada no D1 não foi alterada.');
+ }catch(e){recognitionStatus('Falha ao apagar dados locais: '+e.message,true);}
+});
+
 function resetPhotoTags(){
  closeQuickStudentForm();
  photoTagging=false;photoTags=[];detectedFaces=[];
  $('photo-detection').hidden=true;
+ $('photo-recognition-panel').hidden=true;
  $('photo-detected-faces').replaceChildren();
  $('photo-detection-status').textContent='A detecção local identifica apenas rostos, não nomes.';
  $('photo-association').hidden=true;
@@ -189,6 +279,17 @@ async function confirmFaceForSelectedStudent(x,y){
   renderPhotoTags();
   renderAttendance();
   photoStatus('✓ '+student.name+' — Presente, confirmado e salvo no D1.');
+  // Criar referência apenas quando modo de teste adulto foi ativado de forma explícita.
+  try{
+   const rec=await recognitionModule();
+   if(rec.isUnlocked()){
+    recognitionStatus('Cadastrando referência facial local criptografada...');
+    const enrolled=await rec.enroll($('photo-preview'),x,y,currentSession.classId,studentId,msg=>recognitionStatus(msg));
+    recognitionStatus(enrolled.enrolled
+      ?'Referência local de '+student.name+' gravada com criptografia. Nas próximas fotos, a associação será sugerida automaticamente.'
+      :'Presença salva, mas a referência facial não foi criada: '+enrolled.reason,!enrolled.enrolled);
+   }
+  }catch(e){recognitionStatus('Presença salva, mas o perfil facial não pôde ser criado: '+(e.message||'erro'),true);}
   message('Presença de '+student.name+' salva automaticamente.');
   try{await updateDashboard();}catch{}
  }catch(error){
@@ -293,10 +394,12 @@ async function showPhoto(blob){
   $('photo-tag-stage').hidden=false;
   $('photo-association').hidden=false;
   $('photo-detection').hidden=false;
+  $('photo-recognition-panel').hidden=false;
   refreshPhotoStudents();
   $('photo-discard').disabled=false;
   stopCamera();
   photoStatus('Foto carregada para conferência manual. A imagem não foi enviada ao servidor.');
+  runAutomaticRecognition().catch(e=>recognitionStatus('Falha ao preparar reconhecimento: '+e.message,true));
  }catch(error){
   if(generation!==photoGeneration)return;
   img.removeAttribute('src');img.hidden=true;
