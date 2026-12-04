@@ -130,7 +130,7 @@ export async function onRequest({request,env}){
   if(route==="dashboard"&&request.method==="GET"){
    const p=new URL(request.url).searchParams;
    const today=clean(p.get("date"),10),m=clean(p.get("month"),7);
-   if(!dateOk(today)||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(m)||!today.startsWith(m))return fail("Data ou mês inválido.");
+   if(!dateOk(today)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||!today.startsWith(m))return fail("Data ou mês inválido.");
    const daily=await env.DB.prepare(`SELECT
     SUM(CASE WHEN a.status='present' THEN 1 ELSE 0 END) AS present,
     SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END) AS absent,
