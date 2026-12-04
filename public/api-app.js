@@ -101,7 +101,7 @@ $('photo-recognition-unlock').addEventListener('click',async()=>{
   recognitionStatus('Identificação local ativa. '+count+' referência(s) desbloqueada(s). Associe manualmente o primeiro rosto; as próximas fotos serão comparadas automaticamente.');
   await runAutomaticRecognition();
  }catch(error){recognitionStatus(error.message||'Falha ao desbloquear perfis.',true);}
- finally{button.disabled=false;button.textContent='Ativar uma vez neste aparelho';}
+ finally{button.disabled=false;button.textContent='Ativar reconhecimento';}
 });
 $('photo-recognition-retry').addEventListener('click',async()=>{
  const rec=await recognitionModule();
