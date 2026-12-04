@@ -50,3 +50,16 @@ A implementação existente `public/api-app.js` oferece somente câmera, foto te
 ## Referências
 - MediaPipe Face Detector: https://developers.google.com/edge/mediapipe/solutions/vision/face_detector
 - ANPD, processo relativo a biometria facial em frequência escolar (03/12/2026): https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-instaura-processo-sancionador-contra-governo-do-parana-por-coleta-de-biometria-dos-estudantes
+
+
+## Protótipo técnico local com perfis criptografados (dezembro de 2026)
+Foi criado `public/face-recognition-local.js`, um **protótipo opt-in apenas para testes com adultos autorizados**:
+- A primeira foto é rotulada manualmente; quando o modo de testes está ativado, o navegador usa um modelo distinto (face-api.js) para gerar um vetor facial de 128 valores.
+- O vetor é criptografado com AES-GCM e chave derivada de frase de acesso (PBKDF2/SHA-256, 210 mil iterações) e armazenado apenas no `localStorage` do navegador que registrou o rosto.
+- Em fotos posteriores nesse mesmo aparelho, após desbloquear com a frase de acesso, o sistema compara os vetores, com distância máxima conservadora de 0,38 e margem mínima 0,10 contra o segundo candidato. Apenas correspondências que cumprirem esses critérios e sem conflitos com registros já confirmados podem gravar presença; o restante fica pendente. Não lançar faltas pela ausência na foto.
+- A imagem original não é enviada ao servidor. Código e modelos são baixados de CDN, que recebe os metadados de rede das requisições. A fotografia não é sincronizada e os vetores não chegam ao D1. A frase de acesso não é armazenada.
+- Botão **Apagar referências deste aparelho** exclui o conjunto local; a perda da frase inviabiliza recuperar os dados. Sem sincronização entre celular e computador, sem gestão centralizada, sem migração, sem autenticação individual para cada titular.
+- A biblioteca de reconhecimento é `@vladmandic/face-api@1.7.15` MIT; modelo de reconhecimento é independente do detector MediaPipe.
+- **Ainda não validado em produção nem aprovado para menores**, nem para uso em chamada real. A existência do protótipo não constitui autorização para tratamento de biometria; consentimento para testes de adultos não substitui avaliação da base legal e privacidade aplicável. O armazenamento no navegador pode ser afetado por limpeza de dados, XSS, aparelhos compartilhados e políticas de retenção.
+- Antes de permitir uso com estudantes, fazer RIPD, avaliar necessidade/proporcionalidade e alternativas menos invasivas, validação empírica de precisão/falsos positivos com dados consentidos, auditoria de perfis e revisão jurídica. ANPD abriu procedimento sancionador em 03/12/2026 relativo à biometria facial de alunos para frequência escolar.
+- Não anunciar reconhecimento com promessa de confiabilidade; identificar possíveis erros na interface e preservar chamada manual.
