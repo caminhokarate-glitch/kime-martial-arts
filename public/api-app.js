@@ -143,11 +143,12 @@ function renderPhotoTags(){
   marker.title=member.name;
   markers.append(marker);
   const row=document.createElement('div');row.className='photo-tag-item';
-  const label=document.createElement('span');label.textContent=(photoTags.indexOf(tag)+1)+'. '+member.name+' — presença preparada (não salva)';
+  const label=document.createElement('span');label.textContent=(photoTags.indexOf(tag)+1)+'. '+member.name+' — presença confirmada no D1';
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remover marcação';
   remove.addEventListener('click',()=>{
    photoTags=photoTags.filter(t=>t!==tag);
    renderPhotoTags();
+   photoStatus('Marcação visual removida; a presença já salva permanece no D1. Para corrigi-la, altere a situação na chamada.');
   });
   row.append(label,remove);list.append(row);
  }
@@ -160,22 +161,39 @@ $('photo-add-marker').addEventListener('click',()=>{
  $('photo-tag-stage').classList.add('photo-tap-ready');
  $('photo-tap-hint').textContent='Agora toque no centro do rosto de '+select.selectedOptions[0].text+'.';
 });
-$('photo-preview').addEventListener('click',event=>{
- if(!photoTagging)return;
+// A confirmação manual do rosto já grava a presença no D1, sem segundo clique em Salvar.
+let photoPresenceSaving=false;
+$('photo-preview').addEventListener('click',async event=>{
+ if(!photoTagging||photoPresenceSaving||savingAttendance||!currentSession)return;
  const studentId=$('photo-student-select').value;
- const s=students.find(x=>x.id===studentId&&x.classId===currentSession?.classId);
+ const sessionId=currentSession.id;
+ const s=students.find(x=>x.id===studentId&&x.classId===currentSession.classId);
  if(!s)return photoStatus('Aluno não encontrado nesta turma.',true);
+ if(photoTags.some(t=>t.studentId===studentId))return photoStatus('Aluno já marcado na fotografia.',true);
  const rect=event.currentTarget.getBoundingClientRect();
  const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
  const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
- photoTags.push({studentId,x,y});
- photoTagging=false;$('photo-tag-stage').classList.remove('photo-tap-ready');
- const select=[...document.querySelectorAll('.att-status')].find(x=>x.dataset.id===studentId);
- if(select){select.value='present';markDirty(studentId);}
- $('photo-student-select').value='';
- $('photo-tap-hint').textContent='Associação visual registrada nesta foto. Selecione outro aluno para marcar mais um rosto.';
- renderPhotoTags();
- photoStatus('Marcação manual de '+s.name+' concluída. Para registrar presença, salve a chamada no D1.');
+ photoPresenceSaving=true;
+ photoStatus('Salvando presença de '+s.name+' no D1...');
+ try{
+  await api('/sessions/'+encodeURIComponent(sessionId)+'/attendance','PUT',{studentId,status:'present',reason:''});
+  if(currentSession?.id!==sessionId)return;
+  const fresh=await api('/sessions?'+new URLSearchParams({classId:currentSession.classId,date:currentSession.date}));
+  if(currentSession?.id!==sessionId)return;
+  attendanceRecords=Object.fromEntries(fresh.records.map(r=>[r.studentId,r]));
+  if(attendanceRecords[studentId]?.status!=='present')throw new Error('A presença não foi confirmada na consulta ao banco.');
+  photoTags.push({studentId,x,y});
+  photoTagging=false;$('photo-tag-stage').classList.remove('photo-tap-ready');
+  $('photo-student-select').value='';
+  $('photo-tap-hint').textContent='Presença confirmada no D1. Selecione outro aluno e marque o rosto correspondente.';
+  renderPhotoTags();
+  renderAttendance();
+  photoStatus('✓ '+s.name+' — Presente, confirmado e salvo automaticamente no D1.');
+  message('Presença de '+s.name+' salva automaticamente.');
+  try{await updateDashboard();}catch{}
+ }catch(error){
+  photoStatus('Não foi possível confirmar a presença: '+(error.message||'erro de rede')+'. Confira a chamada antes de tentar novamente.',true);
+ }finally{photoPresenceSaving=false;}
 });
 function photoStatus(text,isError=false){
  const status=$('photo-status');
