@@ -27,17 +27,33 @@ function render(){
  $('class-list').innerHTML=classes.length?'<div class="list">'+classes.map(c=>'<div class="item"><div><strong>'+escapeHTML(c.name)+'</strong><br><small>'+escapeHTML(c.modality)+' · '+escapeHTML(c.schedule||'Horário não informado')+'</small></div><span class="badge">'+students.filter(s=>s.classId===c.id).length+' alunos</span></div>').join('')+'</div>':'Nenhuma turma registrada no D1.';
  $('student-list').innerHTML=students.length?'<div class="list">'+students.map(s=>'<div class="item"><div><strong>'+escapeHTML(s.name)+'</strong><br><small>'+escapeHTML(classes.find(c=>c.id===s.classId)?.name||'Turma desconhecida')+'</small></div><span class="badge">'+(s.active?'Ativo':'Inativo')+'</span></div>').join('')+'</div>':'Nenhum aluno registrado no D1.';
  $('stats').innerHTML=[['Alunos cadastrados',students.length],['Turmas',classes.length],['Presentes hoje','—'],['Faltosos hoje','—']].map(([name,value])=>'<div class="stat"><b>'+value+'</b><span>'+escapeHTML(name)+'</span></div>').join('');
- $('alerts').textContent='Os alertas consolidados serão ativados após concluir a integração dos relatórios.';
+ $('alerts').textContent='Carregando alertas mensais...';
  const restricted=role!=='admin';
  for(const name of ['class-form','student-form']){
   const b=$(name).querySelector('button[type=submit]');b.disabled=restricted;
  }
+}
+async function updateDashboard(){
+ const date=today(),month=date.slice(0,7);
+ const d=await api('/dashboard?'+new URLSearchParams({date,month}));
+ $('stats').innerHTML=[
+  ['Alunos cadastrados',students.filter(s=>s.active).length],
+  ['Turmas',classes.filter(c=>c.active).length],
+  ['Presentes hoje',d.today.present],
+  ['Faltas injustificadas hoje',d.today.absent]
+ ].map(([label,value])=>'<div class="stat"><b>'+Number(value)+'</b><span>'+escapeHTML(label)+'</span></div>').join('');
+ $('alerts').innerHTML=d.alerts.length
+  ?'<p>Alunos com três ou mais faltas injustificadas em '+escapeHTML(month)+':</p>'+
+    d.alerts.map(a=>'<p><strong>'+escapeHTML(a.name)+'</strong> · '+escapeHTML(a.className)+
+    ' — '+Number(a.absent)+' injustificadas, '+Number(a.justified)+' justificadas</p>').join('')
+  :'<p>Nenhum aluno atingiu três faltas injustificadas neste mês.</p>';
 }
 async function load(){
  const [me,cl,st]=await Promise.all([api('/me'),api('/classes'),api('/students')]);
  role=me.role;classes=cl.items;students=st.items;render();
  $('kime-user').textContent='Acesso: '+role;
  message('Dados carregados do banco Cloudflare D1.');
+ await updateDashboard();
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('active',n===b));
@@ -119,6 +135,7 @@ function renderAttendance(){
     attendanceRecords[record.studentId]=record;count++;
    }
    message('Chamada registrada: '+count+' alteração(ões) no D1.');
+   try{await updateDashboard();}catch(e){message('Chamada salva; indicadores não atualizaram. Atualize a página.',true);}
   }catch(e){message(e.message+' As alterações anteriores podem ter sido salvas; reabra a chamada para conferir.',true);}
   finally{button.disabled=false;}
  };
