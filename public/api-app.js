@@ -20,7 +20,7 @@ async function guarded(job){try{return await job();}catch(e){message(e.message||
 
 /* Capture local e efêmera para ajudar a conferência da chamada.
    Não cria template facial, não faz reconhecimento nem persiste/upload de imagem. */
-let photoStream=null,photoUrl=null;
+let photoStream=null,photoGeneration=0;
 function photoStatus(text,isError=false){
  const status=$('photo-status');
  status.textContent=text;
@@ -32,21 +32,44 @@ function stopCamera(){
  $('photo-capture').disabled=true;
 }
 function discardPhoto(){
+ photoGeneration++;
  stopCamera();
- if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}
- const img=$('photo-preview');img.removeAttribute('src');img.hidden=true;
+ const img=$('photo-preview');img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true;
  $('photo-upload').value='';
  $('photo-discard').disabled=true;
  photoStatus('Foto descartada. Nenhuma imagem foi salva no D1.');
 }
-function showPhoto(blob){
- if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}
- photoUrl=URL.createObjectURL(blob);
+async function showPhoto(blob){
+ const generation=++photoGeneration;
  const img=$('photo-preview');
- img.src=photoUrl;img.hidden=false;
- $('photo-discard').disabled=false;
- stopCamera();
- photoStatus('Foto disponível somente nesta página para conferência manual. Não enviada ao servidor.');
+ img.hidden=true;
+ img.removeAttribute('src');
+ $('photo-discard').disabled=true;
+ photoStatus('Preparando prévia da foto no celular...');
+ try{
+  // FileReader avoids blob URL invalidation when a mobile browser switches to the camera/gallery app.
+  const dataUrl=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result);
+   reader.onerror=()=>reject(new Error('Não foi possível ler a imagem.'));
+   reader.readAsDataURL(blob);
+  });
+  if(generation!==photoGeneration)return;
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;
+   img.onerror=()=>reject(new Error('O navegador não conseguiu abrir este formato de imagem.'));
+   img.src=dataUrl;
+  });
+  if(generation!==photoGeneration)return;
+  img.hidden=false;
+  $('photo-discard').disabled=false;
+  stopCamera();
+  photoStatus('Foto carregada para conferência manual. A imagem não foi enviada ao servidor.');
+ }catch(error){
+  if(generation!==photoGeneration)return;
+  img.removeAttribute('src');img.hidden=true;
+  photoStatus(error.message||'Não foi possível mostrar a foto. Experimente JPG ou PNG.',true);
+ }
 }
 $('photo-open-camera').onclick=async()=>{
  if(!$('photo-panel').hidden&&currentSession){
@@ -95,7 +118,7 @@ $('photo-discard').onclick=discardPhoto;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stopCamera();
 });
-window.addEventListener('pagehide',discardPhoto);
+// Sair desta página libera a foto mantida somente em memória; não há armazenamento permanente.
 
 const setOptions=(element,placeholder,first='')=>{
  const old=element.value;element.replaceChildren();element.add(new Option(placeholder,first));
