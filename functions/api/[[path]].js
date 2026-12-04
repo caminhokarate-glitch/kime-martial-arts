@@ -127,6 +127,27 @@ export async function onRequest({request,env}){
    await env.DB.batch(changes);
    return json({updated:true});
   }
+  if(route==="dashboard"&&request.method==="GET"){
+   const p=new URL(request.url).searchParams;
+   const today=clean(p.get("date"),10),m=clean(p.get("month"),7);
+   if(!dateOk(today)||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(m)||!today.startsWith(m))return fail("Data ou mês inválido.");
+   const daily=await env.DB.prepare(`SELECT
+    SUM(CASE WHEN a.status='present' THEN 1 ELSE 0 END) AS present,
+    SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END) AS absent,
+    SUM(CASE WHEN a.status='justified' THEN 1 ELSE 0 END) AS justified
+    FROM attendance a JOIN sessions se ON se.id=a.session_id
+    WHERE se.lesson_date=?`).bind(today).first();
+   const monthly=await env.DB.prepare(`SELECT s.id,s.display_name AS name,c.name AS className,
+    SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END) AS absent,
+    SUM(CASE WHEN a.status='justified' THEN 1 ELSE 0 END) AS justified
+    FROM students s JOIN classes c ON c.id=s.class_id
+    JOIN attendance a ON a.student_id=s.id
+    JOIN sessions se ON se.id=a.session_id
+    WHERE s.active=1 AND se.lesson_date>=? AND se.lesson_date<?
+    GROUP BY s.id HAVING SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END)>=3
+    ORDER BY absent DESC,s.display_name`).bind(m+"-01",m+"-32").all();
+   return json({date:today,month:m,today:{present:daily?.present??0,absent:daily?.absent??0,justified:daily?.justified??0},alerts:monthly.results});
+  }
   if(route==="reports"&&request.method==="GET"){
    const p=new URL(request.url).searchParams;const m=clean(p.get("month"),7),c=clean(p.get("classId"),50);
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||c&&!validId(c))return fail("Filtros inválidos.");
