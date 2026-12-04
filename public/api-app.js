@@ -101,7 +101,13 @@ $('photo-recognition-unlock').addEventListener('click',async()=>{
   recognitionStatus('Identificação local ativa. '+count+' referência(s) desbloqueada(s). Associe manualmente o primeiro rosto; as próximas fotos serão comparadas automaticamente.');
   await runAutomaticRecognition();
  }catch(error){recognitionStatus(error.message||'Falha ao desbloquear perfis.',true);}
- finally{button.disabled=false;button.textContent='Habilitar identificação local';}
+ finally{button.disabled=false;button.textContent='Ativar uma vez neste aparelho';}
+});
+$('photo-recognition-retry').addEventListener('click',async()=>{
+ const rec=await recognitionModule();
+ if(!rec.isUnlocked())return recognitionStatus('Primeiro ative o reconhecimento neste aparelho com sua frase de acesso.',true);
+ if($('photo-preview').hidden)return recognitionStatus('Carregue uma foto antes de reconhecer.',true);
+ await runAutomaticRecognition();
 });
 $('photo-recognition-erase').addEventListener('click',async()=>{
  if(!confirm('Apagar definitivamente todas as referências biométricas de teste deste navegador?'))return;
