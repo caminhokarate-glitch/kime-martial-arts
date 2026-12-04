@@ -50,28 +50,50 @@ export function lock(){key=null;db=null;}
 export function erase(){
  lock();localStorage.removeItem(KEY);
 }
+const PROVIDERS=[
+ 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@'+API_VERSION,
+ 'https://unpkg.com/@vladmandic/face-api@'+API_VERSION
+];
+let activeProvider=null;
 function loadScript(){
- if(window.faceapi)return Promise.resolve(window.faceapi);
+ if(window.faceapi)return Promise.resolve({api:window.faceapi,provider:activeProvider||PROVIDERS[0]});
  if(!scriptPromise){
-  scriptPromise=new Promise((resolve,reject)=>{
-   const el=document.createElement('script');el.async=true;
-   el.src=ROOT+'/dist/face-api.js';
-   el.onload=()=>window.faceapi?resolve(window.faceapi):reject(new Error('Biblioteca sem API facial'));
-   el.onerror=()=>reject(new Error('Não foi possível carregar a biblioteca de reconhecimento facial'));
-   document.head.append(el);
-  }).catch(e=>{scriptPromise=null;throw e;});
+  scriptPromise=(async()=>{
+   const errors=[];
+   for(const provider of PROVIDERS){
+    try{
+     const moduleUrl=provider+'/dist/face-api.js';
+     // Script é carregado apenas quando o usuário autoriza o protótipo.
+     const api=await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.async=true;script.src=moduleUrl;
+      script.onload=()=>window.faceapi?resolve(window.faceapi):reject(new Error('Biblioteca não inicializada'));
+      script.onerror=()=>reject(new Error('Falha de rede/CDN'));
+      document.head.append(script);
+     });
+     activeProvider=provider;
+     return {api,provider};
+    }catch(error){errors.push(provider.includes('jsdelivr')?'jsDelivr: '+error.message:'unpkg: '+error.message);}
+   }
+   throw new Error('Falha ao carregar modelo de reconhecimento. '+errors.join('; '));
+  })().catch(error=>{scriptPromise=null;throw error;});
  }
  return scriptPromise;
 }
 async function models(onProgress=()=>{}){
  if(!modelsPromise)modelsPromise=(async()=>{
-  onProgress('Baixando modelos de comparação facial para o aparelho...');
-  const api=await loadScript();
-  await Promise.all([
-   api.nets.tinyFaceDetector.loadFromUri(MODEL_ROOT),
-   api.nets.faceLandmark68TinyNet.loadFromUri(MODEL_ROOT),
-   api.nets.faceRecognitionNet.loadFromUri(MODEL_ROOT)
-  ]);
+  onProgress('Carregando biblioteca de reconhecimento facial...');
+  const {api,provider}=await loadScript();
+  const names=[
+    ['Detector',api.nets.tinyFaceDetector],
+    ['Pontos do rosto',api.nets.faceLandmark68TinyNet],
+    ['Comparação facial',api.nets.faceRecognitionNet]
+  ];
+  for(const [name,net] of names){
+   onProgress('Carregando '+name.toLowerCase()+'...');
+   try{await net.loadFromUri(provider+'/model');}
+   catch(error){throw new Error('Falha em '+name+': '+String(error.message||error).slice(0,180));}
+  }
   return api;
  })().catch(e=>{modelsPromise=null;throw e;});
  return modelsPromise;
