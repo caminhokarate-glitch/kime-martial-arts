@@ -16,7 +16,36 @@
 <section id="students" class="page"><h1>Alunos</h1><p class="subtitle">Use apenas dados fictícios na demonstração.</p><form id="student-form" class="panel form"><label>Nome do aluno <input name="name" required maxlength="100" placeholder="Ex.: Aluno Exemplo"></label><label>Turma <select name="classId" id="student-class" required></select></label><button type="submit" class="primary">Cadastrar aluno</button></form><div class="panel"><h2>Alunos cadastrados</h2><div id="student-list"></div></div></section>
 <section id="classes" class="page"><h1>Turmas</h1><form id="class-form" class="panel form"><label>Nome da turma <input name="name" required maxlength="80" placeholder="Ex.: Karatê Infantil"></label><label>Modalidade <select name="modality"><option>Karatê</option><option>Kickboxing</option><option>Boxe</option><option>Outras</option></select></label><label>Horário <input name="schedule" maxlength="100" placeholder="Ex.: Segundas e quartas, 18h"></label><button type="submit" class="primary">Criar turma</button></form><div class="panel"><h2>Turmas cadastradas</h2><div id="class-list"></div></div></section>
 <section id="attendance" class="page"><h1>Chamada manual</h1><p class="subtitle">A fotografia coletiva e o reconhecimento facial não estão habilitados nesta versão.</p><div class="panel form"><label>Turma <select id="attendance-class"></select></label><label>Data da aula <input type="date" id="attendance-date"></label><button id="load-attendance" class="primary">Abrir chamada</button></div><div class="panel" id="attendance-panel"><p>Selecione uma turma e uma data para abrir a chamada.</p></div></section>
-<section id="reports" class="page"><h1>Relatórios</h1><div class="panel form"><label>Mês de referência <input id="report-month" type="month"></label><label>Turma <select id="report-class"><option value="">Todas</option></select></label><button id="generate-report" class="primary">Gerar relatório</button></div><div class="panel"><pre id="report-output">Selecione um mês e clique em Gerar relatório.</pre><div class="actions"><button id="copy-report">Copiar texto</button><button id="share-report">Compartilhar</button><button id="print-report">Imprimir / salvar PDF</button></div></div></section>
+<section id="reports" class="page"><h1>Relatórios</h1>
+<p class="subtitle">Copie a chamada de um dia para o WhatsApp ou gere um PDF por aula ou mensal.</p>
+<div class="panel report-block">
+  <h2>Chamada diária — texto para WhatsApp</h2>
+  <p class="subtitle">Selecione a data da aula registrada no D1. As situações exibidas são as últimas salvas.</p>
+  <div class="form">
+    <label>Data da aula <input type="date" id="report-day"></label>
+    <label>Turma <select id="report-class"></select></label>
+    <button id="generate-report" class="primary">Consultar chamada do dia</button>
+  </div>
+  <div class="report-preview"><pre id="report-output">Selecione a data da aula para consultar a chamada.</pre></div>
+  <div class="actions"><button id="copy-report" disabled>Copiar texto do dia</button><button id="share-report" disabled>Compartilhar no WhatsApp</button></div>
+</div>
+<div class="panel report-block">
+  <h2>Relatório em PDF</h2>
+  <p class="subtitle">Escolha um relatório por aula (data específica) ou mensal.</p>
+  <div class="form">
+    <label>Tipo de relatório
+      <select id="pdf-report-type"><option value="daily">Por aula</option><option value="monthly">Mensal</option></select>
+    </label>
+    <label id="pdf-day-field">Data da aula <input type="date" id="pdf-report-day"></label>
+    <label id="pdf-month-field" hidden>Mês de referência <input type="month" id="report-month"></label>
+    <label>Turma <select id="pdf-report-class"></select></label>
+    <button id="print-report" class="primary">Gerar PDF / Imprimir</button>
+  </div>
+  <p id="pdf-report-status" role="status" aria-live="polite"></p>
+  <p class="subtitle">O navegador abrirá a impressão; selecione “Salvar como PDF”.</p>
+</div>
+</section>
 </main></div>
+<div id="print-report-document" aria-hidden="true"></div>
 <script src="api-app.js" defer></script>
 </body></html>
