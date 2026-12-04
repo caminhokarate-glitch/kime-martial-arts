@@ -44,10 +44,32 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('section.page').forEach(p=>p.classList.toggle('active',p.id===b.dataset.page));
  message('');
 }));
+// Bloqueia cliques repetidos até o servidor confirmar o cadastro.
+let savingClass=false;
 $('class-form').addEventListener('submit',async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget);
- const done=await guarded(()=>api('/classes','POST',{name:f.get('name'),modality:f.get('modality'),schedule:f.get('schedule')}));
- if(!done)return;e.currentTarget.reset();await guarded(load);message('Turma salva no D1.');
+ e.preventDefault();
+ if(savingClass)return;
+ const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
+ const f=new FormData(form);
+ const name=String(f.get('name')||'').trim();
+ const modality=String(f.get('modality')||'').trim();
+ const schedule=String(f.get('schedule')||'').trim();
+ if(!name||!modality)return message('Informe o nome e a modalidade.',true);
+ if(classes.some(x=>x.name.trim().toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR') &&
+    x.modality.trim().toLocaleLowerCase('pt-BR')===modality.toLocaleLowerCase('pt-BR') &&
+    (x.schedule||'').trim().toLocaleLowerCase('pt-BR')===schedule.toLocaleLowerCase('pt-BR'))){
+   return message('Essa turma já está cadastrada. Confira a lista antes de criar outra.',true);
+ }
+ savingClass=true;button.disabled=true;
+ const previous=button.textContent;button.textContent='Salvando...';
+ try{
+  await api('/classes','POST',{name,modality,schedule});
+  form.reset();
+  message('Turma salva no D1.');
+  try{await load();message('Turma salva no D1.');}
+  catch(e){message('Turma salva, mas a lista não atualizou. Recarregue a página antes de tentar novamente.',true);}
+ }catch(e){message(e.message||'Não foi possível salvar a turma.',true);}
+ finally{savingClass=false;button.disabled=role!=='admin';button.textContent=previous;}
 });
 $('student-form').addEventListener('submit',async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget);
