@@ -41,6 +41,18 @@
       <label>Aluno da turma<select id="photo-student-select"><option value="">Selecione o aluno</option></select></label>
       <button type="button" id="photo-add-marker" class="primary">Marcar rosto na foto</button>
     </div>
+    <button type="button" id="photo-new-student-toggle" class="photo-new-student-toggle">+ Aluno não cadastrado? Cadastrar agora</button>
+    <form id="photo-new-student-form" class="photo-new-student-form" hidden>
+      <h4>Novo aluno nesta turma</h4>
+      <p class="subtitle" id="photo-new-student-class">A turma da chamada será utilizada automaticamente.</p>
+      <label for="photo-new-student-name">Nome do aluno</label>
+      <input id="photo-new-student-name" name="name" maxlength="100" required autocomplete="off" placeholder="Nome fictício para teste">
+      <div class="photo-new-student-actions">
+        <button type="submit" class="primary" id="photo-new-student-submit">Cadastrar e selecionar</button>
+        <button type="button" id="photo-new-student-cancel">Cancelar</button>
+      </div>
+      <p id="photo-new-student-feedback" role="status" aria-live="polite"></p>
+    </form>
     <p id="photo-tap-hint" role="status">Ative “Marcar rosto na foto” e toque no rosto.</p>
     <div id="photo-associated-list" aria-live="polite"></div>
     <p class="subtitle">Ao associar, a presença fica preparada na chamada, mas só será registrada quando você clicar em “Salvar alterações no D1”. Nenhuma identificação biométrica é armazenada.</p>
