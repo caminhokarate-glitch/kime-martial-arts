@@ -200,3 +200,14 @@ input,select{max-width:100%;min-width:0}
 .photo-new-student-actions button{flex:1 1 180px;min-height:48px}
 #photo-new-student-feedback{font-size:13px;color:#ffd99a;overflow-wrap:anywhere}
 @media(max-width:800px){.photo-new-student-actions{flex-direction:column}.photo-new-student-actions button{width:100%}}
+
+
+/* Detecção local de rostos: botões nas posições detectadas, sem inferir identidade */
+.photo-detection{margin:14px 0;background:#101e2e;border:1px solid #3b5570;padding:13px;border-radius:12px}
+.photo-detection button{min-height:48px}
+.photo-detection p{font-size:13px;color:#b7d8f2;margin:10px 0 0}
+.photo-detected-faces{position:absolute;inset:0;pointer-events:none}
+.photo-face-box{position:absolute;pointer-events:auto;display:flex;align-items:flex-start;justify-content:flex-start;min-height:26px;padding:2px 5px;border:3px solid #ffd166;background:#ffdd6633;color:#fff;font-weight:800;text-shadow:0 1px 3px #111;border-radius:7px;box-shadow:0 0 8px #000a;touch-action:manipulation}
+.photo-face-box:hover,.photo-face-box:focus-visible{border-color:#70e8ff;background:#4ac6f644}
+@media(max-width:800px){.photo-detection button{width:100%}.photo-face-box{border-width:2px;min-height:26px;font-size:13px}}
+@media print{.photo-detection{display:none!important}}
