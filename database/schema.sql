@@ -1,7 +1,9 @@
--- Esquema futuro para Cloudflare D1. Ainda NÃO conectado à interface demonstrativa.
+-- KIME MARTIAL ARTS: esquema D1 preparado para a API.
+-- Atenção: este arquivo ainda não foi aplicado a nenhum banco.
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users (
  id TEXT PRIMARY KEY,
+ email TEXT NOT NULL UNIQUE COLLATE NOCASE,
  display_name TEXT NOT NULL,
  role TEXT NOT NULL CHECK(role IN ('admin','professor')),
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -39,13 +41,14 @@ CREATE TABLE IF NOT EXISTS attendance (
 );
 CREATE TABLE IF NOT EXISTS attendance_audit (
  id TEXT PRIMARY KEY,
- session_id TEXT NOT NULL,
- student_id TEXT NOT NULL,
+ session_id TEXT NOT NULL REFERENCES sessions(id),
+ student_id TEXT NOT NULL REFERENCES students(id),
  previous_status TEXT,
  next_status TEXT NOT NULL,
  reason TEXT,
- changed_by TEXT NOT NULL REFERENCES users(id),
+ changed_by TEXT NOT NULL,
  changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_date ON sessions(lesson_date);
 CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_status ON attendance(status);
