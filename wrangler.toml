@@ -2,6 +2,8 @@
 name = "kime-martial-arts"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
+# Preservar as variáveis de runtime cadastradas no painel do Cloudflare.
+keep_vars = true
 
 [assets]
 directory = "./public"
