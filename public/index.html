@@ -15,7 +15,25 @@
 <section id="dashboard" class="page active"><h1>Painel administrativo</h1><p class="subtitle">Visão geral do sistema</p><div class="stats" id="stats"></div><h2>Alertas de frequência</h2><div class="panel" id="alerts"></div></section>
 <section id="students" class="page"><h1>Alunos</h1><p class="subtitle">Use apenas dados fictícios na demonstração.</p><form id="student-form" class="panel form"><label>Nome do aluno <input name="name" required maxlength="100" placeholder="Ex.: Aluno Exemplo"></label><label>Turma <select name="classId" id="student-class" required></select></label><button type="submit" class="primary">Cadastrar aluno</button></form><div class="panel"><h2>Alunos cadastrados</h2><div id="student-list"></div></div></section>
 <section id="classes" class="page"><h1>Turmas</h1><form id="class-form" class="panel form"><label>Nome da turma <input name="name" required maxlength="80" placeholder="Ex.: Karatê Infantil"></label><label>Modalidade <select name="modality"><option>Karatê</option><option>Kickboxing</option><option>Boxe</option><option>Outras</option></select></label><label>Horário <input name="schedule" maxlength="100" placeholder="Ex.: Segundas e quartas, 18h"></label><button type="submit" class="primary">Criar turma</button></form><div class="panel"><h2>Turmas cadastradas</h2><div id="class-list"></div></div></section>
-<section id="attendance" class="page"><h1>Chamada manual</h1><p class="subtitle">A fotografia coletiva e o reconhecimento facial não estão habilitados nesta versão.</p><div class="panel form"><label>Turma <select id="attendance-class"></select></label><label>Data da aula <input type="date" id="attendance-date"></label><button id="load-attendance" class="primary">Abrir chamada</button></div><div class="panel" id="attendance-panel"><p>Selecione uma turma e uma data para abrir a chamada.</p></div></section>
+<section id="attendance" class="page"><h1>Chamada por foto e conferência</h1><p class="subtitle">Fotografe a turma para auxiliar a conferência manual. A identificação facial automática ainda não está ativa.</p><div class="panel form"><label>Turma <select id="attendance-class"></select></label><label>Data da aula <input type="date" id="attendance-date"></label><button id="load-attendance" class="primary">Abrir chamada</button></div>
+<div class="panel photo-panel" id="photo-panel" hidden>
+  <div class="photo-panel-head"><div><h2>Fotografia coletiva da aula</h2>
+    <p class="subtitle">Etapa experimental: foto apenas para conferência visual, sem reconhecimento de rostos e sem envio ao servidor.</p></div>
+    <span class="attendance-pill status-pending">Conferência manual</span></div>
+  <p class="photo-disclaimer">Use somente uma imagem de teste autorizada e sem dados sensíveis. A imagem fica temporariamente na memória deste navegador, não é vinculada aos alunos e será descartada ao sair da página.</p>
+  <div class="actions photo-actions">
+    <button type="button" id="photo-open-camera">Abrir câmera</button>
+    <label class="photo-upload">Escolher foto para teste <input id="photo-upload" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Escolher foto de teste da turma"></label>
+    <button type="button" id="photo-capture" disabled>Fotografar</button>
+    <button type="button" id="photo-discard" disabled>Descartar foto</button>
+  </div>
+  <div class="photo-viewers">
+    <video id="photo-video" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
+    <img id="photo-preview" alt="Prévia temporária da fotografia coletiva; não enviada nem armazenada no D1" hidden>
+  </div>
+  <p id="photo-status" role="status" aria-live="polite">Abra uma aula para testar a captura da fotografia coletiva.</p>
+</div>
+<div class="panel" id="attendance-panel"><p>Selecione uma turma e uma data para abrir a chamada.</p></div></section>
 <section id="reports" class="page"><h1>Relatórios</h1>
 <p class="subtitle">Copie a chamada de um dia para o WhatsApp ou gere um PDF por aula ou mensal.</p>
 <div class="panel report-block">
