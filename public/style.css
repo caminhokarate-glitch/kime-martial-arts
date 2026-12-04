@@ -188,3 +188,15 @@ input,select{max-width:100%;min-width:0}
  .photo-tag-item button{width:100%;min-height:44px}
 }
 @media print{.photo-association{display:none!important}}
+
+
+/* Cadastro rápido do aluno durante a identificação na chamada */
+.photo-new-student-toggle{margin:12px 0;width:100%;min-height:48px;background:#20384a;border:1px dashed #3992b5;color:#b6edff;font-weight:700}
+.photo-new-student-form{margin:10px 0 15px;padding:14px;border:1px solid #49798b;border-radius:12px;background:#101f2c}
+.photo-new-student-form h4{font-size:16px;margin:0 0 5px}
+.photo-new-student-form label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}
+.photo-new-student-form input{width:100%;font-size:16px}
+.photo-new-student-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.photo-new-student-actions button{flex:1 1 180px;min-height:48px}
+#photo-new-student-feedback{font-size:13px;color:#ffd99a;overflow-wrap:anywhere}
+@media(max-width:800px){.photo-new-student-actions{flex-direction:column}.photo-new-student-actions button{width:100%}}
