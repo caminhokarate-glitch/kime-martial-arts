@@ -107,38 +107,139 @@ $('load-attendance').addEventListener('click',async()=>{
  renderAttendance();
  message('Aula aberta no banco D1.');
 });
+// A fonte de verdade da chamada é sempre o D1. Não exibimos como "salvo" o que ainda está no formulário.
+const attendanceLabels={
+ pending:'Pendente',present:'Presente',absent:'Falta injustificada',justified:'Falta justificada'
+};
+function savedBadge(record){
+ if(!record)return '<span class="attendance-pill attendance-pill-unregistered">○ Não registrado</span>';
+ const status=Object.hasOwn(attendanceLabels,record.status)?record.status:'pending';
+ return '<span class="attendance-pill status-'+status+'">'+escapeHTML(attendanceLabels[status])+' · Salvo</span>';
+}
+function attendanceSummary(){
+ if(!currentSession)return;
+ const members=students.filter(s=>s.classId===currentSession.classId&&s.active);
+ const counters={present:0,absent:0,justified:0,pending:0};
+ for(const s of members){
+  const r=attendanceRecords[s.id];
+  const k=r && Object.hasOwn(counters,r.status)?r.status:'pending';
+  counters[k]++;
+ }
+ $('attendance-summary').innerHTML=[
+  ['Presentes',counters.present,'present'],['Faltas',counters.absent,'absent'],
+  ['Justificadas',counters.justified,'justified'],['Pendentes / não registrados',counters.pending,'pending']
+ ].map(([label,value,status])=>'<div class="attendance-count status-'+status+'"><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
+}
+function markDirty(studentId){
+ const select=[...document.querySelectorAll('.att-status')].find(e=>e.dataset.id===studentId);
+ const reason=[...document.querySelectorAll('.att-reason')].find(e=>e.dataset.id===studentId);
+ const saved=attendanceRecords[studentId]||null;
+ const originalStatus=saved?.status||'pending';
+ const originalReason=saved?.reason||'';
+ const dirty=select.value!==originalStatus || (select.value==='justified'&&reason.value.trim()!==originalReason);
+ const row=select.closest('.attendance-row');
+ row.classList.toggle('attendance-dirty',dirty);
+ const info=row.querySelector('.attendance-pending');
+ info.hidden=!dirty;
+ const badge=row.querySelector('.attendance-saved');
+ badge.innerHTML=savedBadge(saved);
+ const unsaved=[...document.querySelectorAll('.attendance-row.attendance-dirty')].length;
+ $('attendance-dirty-count').textContent=unsaved?'● '+unsaved+' alteração(ões) não salva(s)':'Nenhuma alteração pendente de salvamento.';
+ $('save-att').disabled=unsaved===0;
+}
 function renderAttendance(){
  if(!currentSession)return;
  const members=students.filter(s=>s.classId===currentSession.classId&&s.active);
- $('attendance-panel').innerHTML='<h2>Chamada · '+escapeHTML(currentSession.date)+'</h2><p class="subtitle">Registros não informados são pendentes; não equivalem a faltas.</p>'+
- (!members.length?'<p>Não há alunos ativos nesta turma.</p>':'')+
- members.map(s=>{
-  const record=attendanceRecords[s.id]||{status:'pending',reason:''};
-  const statuses=[['pending','Pendente'],['present','Presente'],['absent','Falta injustificada'],['justified','Falta justificada']];
-  return '<div class="attendance-row"><strong>'+escapeHTML(s.name)+'</strong><label>Situação<select class="att-status" data-id="'+escapeHTML(s.id)+'">'+statuses.map(([v,label])=>'<option value="'+v+'" '+(record.status===v?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Motivo (se justificada)<input class="att-reason" data-id="'+escapeHTML(s.id)+'" maxlength="200" value="'+escapeHTML(record.reason||'')+'" placeholder="Evite informações médicas"></label></div>';
- }).join('')+'<div class="actions"><button class="primary" id="save-att">Salvar chamada no D1</button></div>';
- $('save-att').onclick=async()=>{
-  const button=$('save-att');button.disabled=true;
-  try{
-   const inputs=[...document.querySelectorAll('.att-status')];
-   const updates=inputs.map(sel=>{
-    const studentId=sel.dataset.id,status=sel.value;
-    const reason=document.querySelector('.att-reason[data-id="'+studentId+'"]').value.trim();
-    return {studentId,status,reason:status==='justified'?reason:''};
-   });
-   if(updates.some(x=>x.status==='justified'&&!x.reason))return message('Informe o motivo de todas as faltas justificadas.',true);
-   let count=0;
-   for(const record of updates){
-    const old=attendanceRecords[record.studentId]||{status:'pending',reason:''};
-    if(old.status===record.status&&(old.reason||'')===record.reason)continue;
-    await api('/sessions/'+encodeURIComponent(currentSession.id)+'/attendance','PUT',record);
-    attendanceRecords[record.studentId]=record;count++;
-   }
-   message('Chamada registrada: '+count+' alteração(ões) no D1.');
-   try{await updateDashboard();}catch(e){message('Chamada salva; indicadores não atualizaram. Atualize a página.',true);}
-  }catch(e){message(e.message+' As alterações anteriores podem ter sido salvas; reabra a chamada para conferir.',true);}
-  finally{button.disabled=false;}
- };
+ const statuses=[['pending','Pendente'],['present','Presente'],['absent','Falta injustificada'],['justified','Falta justificada']];
+ $('attendance-panel').innerHTML=
+  '<div class="attendance-heading"><div><h2>Chamada · '+escapeHTML(currentSession.date)+'</h2>'+
+  '<p class="subtitle">O indicador colorido mostra o último registro confirmado no banco D1. Alterações feitas no formulário precisam ser salvas.</p></div>'+
+  '<span class="attendance-online">● D1 conectado</span></div>'+
+  '<div class="attendance-summary" id="attendance-summary"></div>'+
+  (!members.length?'<p>Não há alunos ativos nesta turma.</p>':'')+
+  members.map(s=>{
+   const record=attendanceRecords[s.id]||null;
+   const status=record?.status||'pending';
+   return '<div class="attendance-row" data-student-id="'+escapeHTML(s.id)+'">'+
+   '<div class="attendance-identity"><strong>'+escapeHTML(s.name)+'</strong>'+
+   '<div class="attendance-saved">'+savedBadge(record)+'</div>'+
+   '<small class="attendance-pending" hidden>● Alteração não salva</small></div>'+
+   '<label>Selecionar situação<select class="att-status" data-id="'+escapeHTML(s.id)+'">'+
+   statuses.map(([v,label])=>'<option value="'+v+'" '+(status===v?'selected':'')+'>'+label+'</option>').join('')+
+   '</select></label><label>Motivo (somente se justificada)'+
+   '<input class="att-reason" data-id="'+escapeHTML(s.id)+'" maxlength="200" value="'+escapeHTML(record?.reason||'')+
+   '" placeholder="Não informe detalhes médicos"></label></div>';
+  }).join('')+
+  '<div class="attendance-actionbar"><div id="attendance-dirty-count" role="status" aria-live="polite">Nenhuma alteração pendente de salvamento.</div>'+
+  '<button class="primary" id="save-att" disabled>Salvar alterações no D1</button></div>'+
+  '<p id="attendance-feedback" class="attendance-feedback" role="status" aria-live="polite">Registro exibido conforme os dados consultados no banco.</p>';
+ attendanceSummary();
+ document.querySelectorAll('.att-status,.att-reason').forEach(el=>el.addEventListener(
+  el.classList.contains('att-status')?'change':'input',()=>markDirty(el.dataset.id)
+ ));
+ $('save-att').onclick=saveAttendance;
+}
+let savingAttendance=false;
+async function saveAttendance(){
+ if(savingAttendance||!currentSession)return;
+ const sessionId=currentSession.id;
+ const inputs=[...document.querySelectorAll('.att-status')];
+ const updates=inputs.map(sel=>{
+  const studentId=sel.dataset.id,status=sel.value;
+  const reason=[...document.querySelectorAll('.att-reason')].find(el=>el.dataset.id===studentId).value.trim();
+  return {studentId,status,reason:status==='justified'?reason:''};
+ });
+ const changes=updates.filter(record=>{
+  const old=attendanceRecords[record.studentId]||{status:'pending',reason:''};
+  return old.status!==record.status||(old.reason||'')!==record.reason;
+ });
+ if(!changes.length)return;
+ if(changes.some(x=>x.status==='justified'&&!x.reason)){
+  const text='Informe o motivo de todas as faltas justificadas antes de salvar.';
+  $('attendance-feedback').textContent=text; $('attendance-feedback').dataset.kind='error';
+  return message(text,true);
+ }
+ savingAttendance=true;
+ const button=$('save-att'),loadButton=$('load-attendance');
+ button.disabled=true;loadButton.disabled=true;
+ button.textContent='Salvando no D1...';
+ document.querySelectorAll('.att-status,.att-reason').forEach(el=>el.disabled=true);
+ $('attendance-feedback').textContent='Salvando '+changes.length+' alteração(ões). Não feche esta página.';
+ $('attendance-feedback').dataset.kind='pending';
+ let savedCount=0,failed=false;
+ try{
+  for(const record of changes){
+   await api('/sessions/'+encodeURIComponent(sessionId)+'/attendance','PUT',record);
+   savedCount++;
+  }
+ }catch(e){
+  failed=true;
+  $('attendance-feedback').textContent='Falha ao salvar: '+(e.message||'erro de rede')+'. Vamos conferir o que foi gravado.';
+  $('attendance-feedback').dataset.kind='error';
+ }
+ // Busca novamente o estado persistido: mesmo em salvamento parcial a tela mostrará o que o D1 retornou.
+ try{
+  const sess=await api('/sessions?'+new URLSearchParams({classId:currentSession.classId,date:currentSession.date}));
+  if(currentSession.id!==sessionId)return;
+  attendanceRecords=Object.fromEntries(sess.records.map(r=>[r.studentId,r]));
+  renderAttendance();
+  const confirmation=failed
+   ?'Alguns registros podem não ter sido salvos. Estado atualizado pelo D1. Confira os indicadores e salve novamente o que faltar.'
+   :'✓ '+savedCount+' alteração(ões) confirmada(s) no banco D1.';
+  $('attendance-feedback').textContent=confirmation;
+  $('attendance-feedback').dataset.kind=failed?'error':'success';
+  message(confirmation,failed);
+ }catch(e){
+  $('attendance-feedback').textContent='Não foi possível reconferir os registros no D1. Reabra a chamada antes de fazer novas alterações.';
+  $('attendance-feedback').dataset.kind='error';
+  message('Falha na conferência após salvar. Reabra a chamada.',true);
+  button.textContent='Salvar alterações no D1';
+  document.querySelectorAll('.att-status,.att-reason').forEach(el=>el.disabled=false);
+  for(const x of changes)markDirty(x.studentId);
+ }finally{
+  savingAttendance=false;loadButton.disabled=false;
+  try{await updateDashboard();}catch{message('Chamada processada; o painel não atualizou. Recarregue a página.',true);}
+ }
 }
 $('generate-report').onclick=()=>guarded(async()=>{
  const m=$('report-month').value,c=$('report-class').value;
