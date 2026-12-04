@@ -23,6 +23,7 @@ async function guarded(job){try{return await job();}catch(e){message(e.message||
 let photoStream=null,photoGeneration=0;
 let photoTagging=false,photoTags=[];
 function resetPhotoTags(){
+ closeQuickStudentForm();
  photoTagging=false;photoTags=[];
  $('photo-association').hidden=true;
  $('photo-tag-stage').hidden=true;
@@ -39,6 +40,77 @@ function refreshPhotoStudents(){
   select.add(new Option(s.name,s.id));
  }
 }
+// Cadastro rápido dentro da chamada: mantém foto, marcações e alterações ainda não salvas.
+function closeQuickStudentForm(){
+ $('photo-new-student-form').hidden=true;
+ $('photo-new-student-toggle').hidden=false;
+ $('photo-new-student-name').value='';
+ $('photo-new-student-feedback').textContent='';
+}
+$('photo-new-student-toggle').addEventListener('click',()=>{
+ if(!currentSession)return photoStatus('Abra uma aula antes de cadastrar o aluno.',true);
+ if(role!=='admin')return photoStatus('Sua conta não tem permissão para cadastrar alunos. Solicite ao administrador.',true);
+ const schoolClass=classes.find(c=>c.id===currentSession.classId);
+ $('photo-new-student-class').textContent='Turma: '+(schoolClass?.name||'Turma selecionada')+' — será vinculada automaticamente.';
+ $('photo-new-student-form').hidden=false;
+ $('photo-new-student-toggle').hidden=true;
+ $('photo-new-student-feedback').textContent='';
+ $('photo-new-student-name').focus();
+});
+$('photo-new-student-cancel').addEventListener('click',closeQuickStudentForm);
+let quickStudentSaving=false;
+$('photo-new-student-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(quickStudentSaving||!currentSession)return;
+ if(role!=='admin')return photoStatus('Somente administradores podem cadastrar alunos.',true);
+ const form=e.currentTarget,button=$('photo-new-student-submit');
+ const name=$('photo-new-student-name').value.trim();
+ const classId=currentSession.classId;
+ if(!name)return;
+ const existing=students.find(s=>s.classId===classId&&s.name.trim().toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'));
+ if(existing){
+  $('photo-new-student-feedback').textContent='Este nome já existe na turma. Selecione-o na lista.';
+  refreshPhotoStudents();
+  $('photo-student-select').value=existing.id;
+  return;
+ }
+ quickStudentSaving=true;button.disabled=true;button.textContent='Cadastrando...';
+ $('photo-new-student-feedback').textContent='Salvando aluno no banco D1...';
+ try{
+  const saved=await api('/students','POST',{name,classId});
+  if(!saved?.id)throw new Error('Servidor não confirmou o identificador do aluno.');
+  // Atualiza os dados locais sem substituir a foto nem apagar as marcações da chamada.
+  students.push({id:saved.id,name,classId,active:1});
+  const draft=[...document.querySelectorAll('.att-status')].map(select=>({
+   id:select.dataset.id,
+   status:select.value,
+   reason:[...document.querySelectorAll('.att-reason')].find(input=>input.dataset.id===select.dataset.id)?.value||''
+  }));
+  renderAttendance();
+  for(const item of draft){
+   const select=[...document.querySelectorAll('.att-status')].find(el=>el.dataset.id===item.id);
+   const reason=[...document.querySelectorAll('.att-reason')].find(el=>el.dataset.id===item.id);
+   if(select&&reason){select.value=item.status;reason.value=item.reason;markDirty(item.id);}
+  }
+  refreshPhotoStudents();
+  $('photo-student-select').value=saved.id;
+  renderPhotoTags();
+  closeQuickStudentForm();
+  // Atualiza listas e indicadores sem executar render(), que poderia alterar a chamada aberta.
+  const members=students.filter(s=>s.classId===classId);
+  const entry=document.createElement('div');
+  entry.className='item';
+  entry.textContent=name+' · '+(classes.find(c=>c.id===classId)?.name||'Turma');
+  $('student-list').append(entry);
+  photoStatus('Aluno cadastrado no D1 e selecionado. Agora toque em “Marcar rosto na foto”.');
+  message('Aluno cadastrado e disponível nesta chamada.');
+ }catch(error){
+  $('photo-new-student-feedback').textContent='Não foi possível cadastrar: '+(error.message||'erro desconhecido')+'. Confira antes de tentar novamente.';
+  photoStatus('Cadastro não confirmado. A chamada e a fotografia foram preservadas.',true);
+ }finally{
+  quickStudentSaving=false;button.disabled=false;button.textContent='Cadastrar e selecionar';
+ }
+});
 function renderPhotoTags(){
  const markers=$('photo-markers');markers.replaceChildren();
  const list=$('photo-associated-list');list.replaceChildren();
