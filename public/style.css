@@ -211,3 +211,17 @@ input,select{max-width:100%;min-width:0}
 .photo-face-box:hover,.photo-face-box:focus-visible{border-color:#70e8ff;background:#4ac6f644}
 @media(max-width:800px){.photo-detection button{width:100%}.photo-face-box{border-width:2px;min-height:26px;font-size:13px}}
 @media print{.photo-detection{display:none!important}}
+
+
+/* Protótipo de identificação facial local e opt-in para adultos autorizados */
+.photo-recognition-panel{margin:14px 0;padding:15px;border-radius:12px;border:1px solid #44647e;background:#111d2f}
+.photo-recognition-panel h3{font-size:17px;margin:0 0 9px}
+.photo-recognition-panel label:not(.photo-recognition-consent){display:block;margin:10px 0 6px;font-size:13px;color:#d3e2f3}
+.photo-recognition-panel input[type=password]{width:100%;min-height:48px;font-size:16px}
+.photo-recognition-consent{display:flex;gap:10px;align-items:flex-start;line-height:1.45;font-size:13px;color:#e9d1a0}
+.photo-recognition-consent input{width:20px;height:20px;min-height:20px;flex:none;margin-top:2px}
+.photo-recognition-panel .actions{margin:12px 0}
+#photo-recognition-status{border:1px solid #45647b;border-radius:10px;padding:11px;color:#bce9ff;overflow-wrap:anywhere}
+#photo-recognition-status[data-kind=error]{border-color:#ab535b;color:#ffc7c5;background:#42242b}
+@media(max-width:800px){.photo-recognition-panel{padding:12px}.photo-recognition-panel button{width:100%;min-height:48px}}
+@media print{.photo-recognition-panel{display:none!important}}
