@@ -143,6 +143,9 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('section.page').forEach(p=>p.classList.toggle('active',p.id===b.dataset.page));
  if(b.dataset.page!=='attendance')discardPhoto();
  message('');
+ if(window.matchMedia('(max-width: 800px)').matches){
+   window.scrollTo({top:0,behavior:'instant'});
+ }
 }));
 // Bloqueia cliques repetidos até o servidor confirmar o cadastro.
 let savingClass=false;
