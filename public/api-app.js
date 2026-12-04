@@ -17,6 +17,86 @@ async function api(path,method='GET',body){
   return data;
 }
 async function guarded(job){try{return await job();}catch(e){message(e.message||'Erro inesperado.',true);return null;}}
+
+/* Capture local e efêmera para ajudar a conferência da chamada.
+   Não cria template facial, não faz reconhecimento nem persiste/upload de imagem. */
+let photoStream=null,photoUrl=null;
+function photoStatus(text,isError=false){
+ const status=$('photo-status');
+ status.textContent=text;
+ status.dataset.kind=isError?'error':'info';
+}
+function stopCamera(){
+ if(photoStream){for(const track of photoStream.getTracks())track.stop();photoStream=null;}
+ const video=$('photo-video');video.pause();video.srcObject=null;video.hidden=true;
+ $('photo-capture').disabled=true;
+}
+function discardPhoto(){
+ stopCamera();
+ if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}
+ const img=$('photo-preview');img.removeAttribute('src');img.hidden=true;
+ $('photo-upload').value='';
+ $('photo-discard').disabled=true;
+ photoStatus('Foto descartada. Nenhuma imagem foi salva no D1.');
+}
+function showPhoto(blob){
+ if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}
+ photoUrl=URL.createObjectURL(blob);
+ const img=$('photo-preview');
+ img.src=photoUrl;img.hidden=false;
+ $('photo-discard').disabled=false;
+ stopCamera();
+ photoStatus('Foto disponível somente nesta página para conferência manual. Não enviada ao servidor.');
+}
+$('photo-open-camera').onclick=async()=>{
+ if(!$('photo-panel').hidden&&currentSession){
+  discardPhoto();
+  if(!navigator.mediaDevices?.getUserMedia){
+   return photoStatus('Este navegador não oferece câmera nesta conexão. Use “Escolher foto para teste”.',true);
+  }
+  try{
+   photoStatus('Solicitando permissão de câmera ao navegador...');
+   photoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+   const video=$('photo-video');
+   video.srcObject=photoStream;video.hidden=false;
+   await video.play();
+   $('photo-capture').disabled=false;
+   photoStatus('Câmera ativa. Enquadre a turma e clique em “Fotografar”.');
+  }catch(e){
+   stopCamera();
+   photoStatus('Não foi possível abrir a câmera. Confira a permissão do navegador ou escolha uma imagem de teste.',true);
+  }
+ }
+};
+$('photo-capture').onclick=()=>{
+ const video=$('photo-video');
+ if(!photoStream||!video.videoWidth||!video.videoHeight)return photoStatus('A câmera ainda não está pronta.',true);
+ const canvas=document.createElement('canvas');
+ const scale=Math.min(1,1600/video.videoWidth);
+ canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+ canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+ const context=canvas.getContext('2d',{alpha:false});
+ if(!context)return photoStatus('Não foi possível processar a fotografia.',true);
+ context.drawImage(video,0,0,canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+  canvas.width=canvas.height=0;
+  if(!blob)return photoStatus('Falha ao capturar a imagem.',true);
+  showPhoto(blob);
+ },'image/jpeg',0.85);
+};
+$('photo-upload').onchange=event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){
+  event.target.value='';return photoStatus('Selecione JPEG, PNG ou WebP com até 10 MB.',true);
+ }
+ showPhoto(file);
+};
+$('photo-discard').onclick=discardPhoto;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopCamera();
+});
+window.addEventListener('pagehide',discardPhoto);
+
 const setOptions=(element,placeholder,first='')=>{
  const old=element.value;element.replaceChildren();element.add(new Option(placeholder,first));
  for(const c of classes)element.add(new Option(c.name+' · '+c.modality,c.id));
@@ -61,6 +141,7 @@ async function load(){
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('active',n===b));
  document.querySelectorAll('section.page').forEach(p=>p.classList.toggle('active',p.id===b.dataset.page));
+ if(b.dataset.page!=='attendance')discardPhoto();
  message('');
 }));
 // Bloqueia cliques repetidos até o servidor confirmar o cadastro.
@@ -105,6 +186,8 @@ $('load-attendance').addEventListener('click',async()=>{
   return {session:created.session,records:found.records};
  });
  if(!result)return;
+ discardPhoto();
+ $('photo-panel').hidden=false;
  currentSession=result.session;
  attendanceRecords=Object.fromEntries(result.records.map(r=>[r.studentId,r]));
  renderAttendance();
